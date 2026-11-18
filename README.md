@@ -16,14 +16,14 @@
 
 ## 🌟 Core Features
 
-1. **Air Quality Dashboard**: Live US & European AQI, PM2.5, PM10, NO2, O3, CO, SO2 with health hazard color coding and hourly forecast trends.
-2. **Location-Based Air Quality**: Global city geocoding search and geolocation intelligence.
-3. **Personalized AI Health Recommendations**: Demographically tailored health precautions (asthmatics, outdoor athletes, children, elderly) powered by Google Gemini.
-4. **Smart Daily Routine Planner**: AI-suggested windows for outdoor exercise, errands, commute, and indoor ventilation.
-5. **Indoor Air Quality Assistant**: Room-specific assessments, air purifier sizing calculations, and humidity/plant advice.
-6. **Eco-Friendly Transportation Suggestions**: Route & mode comparisons (walking vs cycling vs metro vs EV vs driving) calculating pollution exposure and carbon emissions avoided.
-7. **AirWise AI Chatbot**: Conversational assistant answering air quality, mask ratings, pollution mitigation, and climate queries in real-time.
-8. **Premium SaaS UI**: Clean off-white palette, deep navy typography, emerald and teal accents, smooth animations, and responsive mobile layout.
+1. **Multi-Standard Air Quality Dashboard**: Live Indian NAQI (CPCB breakpoint formula 0-500), US EPA AQI (0-500), and European CAQI (0-100+) with 6 primary pollutants (PM2.5, PM10, NO2, O3, CO, SO2), WHO guideline comparisons, and 24-hour/7-day forecasts.
+2. **Location-Based Air Quality**: Geocoding search across any Indian and international city with curated one-click shortcuts (New Delhi, Mumbai, Bengaluru, Kolkata, Chennai, Hyderabad, etc.).
+3. **Personalized AI Health Recommendations**: Structured, demographically tailored health guidance (Asthmatic, Parent/Child, Athlete, Elderly, General Public) powered by Google Gemini (`google-genai` SDK).
+4. **Smart Daily Routine Planner**: Optimal time-slot recommendations for outdoor exercise, window ventilation, commuting, and errands based on atmospheric dispersal patterns.
+5. **Indoor Air Quality Assistant**: Room-specific assessments (bedroom, kitchen, home office), CADR purifier sizing calculations ($m^2 \times 12$), and NASA-backed houseplant clean-air advice.
+6. **Eco-Friendly Transportation Suggestions**: Modal comparison (Metro vs cycling vs walking vs EV vs private car) calculating exact $\text{CO}_2$ savings and street-level tailpipe exhaust exposure risk.
+7. **Interactive AirWise Assistant Chatbot**: Grounded conversational AI copilot answering queries across 7 core environmental domains with session history, clear chat, categorized chips, and medical safety disclaimers.
+8. **Premium SaaS UI**: Clean off-white palette (`#F8FAFC`), deep navy typography (`#0F172A`), emerald (`#059669`) and teal (`#0D9488`) accents, smooth animations, and mobile-responsive layout.
 
 ---
 
@@ -112,6 +112,24 @@ airwise-ai/
         ├── components/      # Modular React components
         ├── services/        # Axios / Fetch API client
         └── utils/           # Helper functions & AQI calculators
+```
+
+---
+
+## 🧪 Automated Verification Test Suites
+
+```bash
+# Test Indian city air quality integration (12 major Indian cities)
+python backend/test_indian_cities.py
+
+# Test Google Gemini structured AI recommendations & JSON schema validation
+python backend/test_gemini_integration.py
+
+# Test AirWise Assistant 7-domain conversation suite
+python backend/test_chat_scenarios.py
+
+# Verify frontend production build
+cd frontend && npm run build
 ```
 
 ---
