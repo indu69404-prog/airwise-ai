@@ -214,6 +214,9 @@ export default function App() {
           <section>
             <SmartPlannerSection 
               selectedCity={selectedCity}
+              liveData={liveData}
+              selectedPersona={selectedPersona}
+              aqiStandard={aqiStandard}
             />
           </section>
 

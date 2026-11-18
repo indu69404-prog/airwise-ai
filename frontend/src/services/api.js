@@ -117,3 +117,27 @@ export async function fetchAIStatus() {
   }
   return response.json();
 }
+
+/**
+ * Generates personalized Smart Daily Routine plan with Gemini grounded in telemetry and preferences.
+ */
+export async function fetchSmartRoutinePlan(city, airQualityContext, hourlyForecast, preferences, personaId = 'general') {
+  const response = await fetch(`${API_BASE_URL}/api/v1/planner/generate`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      city,
+      air_quality: airQualityContext,
+      hourly_forecast: hourlyForecast || [],
+      preferences,
+      persona_id: personaId
+    })
+  });
+
+  if (!response.ok) {
+    const errorBody = await response.json().catch(() => ({}));
+    throw new Error(errorBody.detail || `Routine plan generation failed: HTTP ${response.status}`);
+  }
+  return response.json();
+}
+

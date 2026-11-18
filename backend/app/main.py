@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.core.config import settings
-from app.api.routes import health, air_quality, recommendations
+from app.api.routes import health, air_quality, recommendations, planner
 
 app = FastAPI(
     title=settings.PROJECT_NAME,
@@ -22,6 +22,7 @@ app.add_middleware(
 app.include_router(health.router, prefix=settings.API_V1_PREFIX, tags=["Health"])
 app.include_router(air_quality.router, prefix=settings.API_V1_PREFIX, tags=["Air Quality Telemetry"])
 app.include_router(recommendations.router, prefix=settings.API_V1_PREFIX, tags=["Google Gemini AI Intelligence"])
+app.include_router(planner.router, prefix=settings.API_V1_PREFIX, tags=["Smart Daily Routine Planner"])
 
 
 @app.get("/")

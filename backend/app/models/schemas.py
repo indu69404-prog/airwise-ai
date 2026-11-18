@@ -176,3 +176,117 @@ class AIChatResponse(BaseModel):
     model_used: str
     is_ai_generated: bool
     disclaimer: str
+
+
+# ==========================================
+# Smart Daily Routine Planner Schemas
+# ==========================================
+
+class PlannerPreferencesInput(BaseModel):
+    preferred_activities: List[str] = Field(
+        default=["Outdoor Running / Walking", "Window Airing", "Commute"],
+        description="List of activities user plans to do"
+    )
+    exercise_intensity: str = Field(
+        default="Moderate",
+        description="Light, Moderate, or Vigorous"
+    )
+    preferred_exercise_time: str = Field(
+        default="Early Morning",
+        description="Early Morning, Morning, Midday, Evening, or Night"
+    )
+    work_mode: str = Field(
+        default="In-Office",
+        description="In-Office, Remote / Work From Home, Hybrid, or Student / School"
+    )
+    work_start_time: str = Field(
+        default="09:00",
+        description="Work / School day start time"
+    )
+    work_end_time: str = Field(
+        default="18:00",
+        description="Work / School day end time"
+    )
+    travel_mode: str = Field(
+        default="Electric Metro / Subway",
+        description="Primary preferred mode of commute"
+    )
+    commute_distance_km: float = Field(
+        default=8.0,
+        description="One-way commute distance in km"
+    )
+    time_available_minutes: int = Field(
+        default=60,
+        description="Total free time available for exercise or errands in minutes"
+    )
+
+
+class RoutineSlot(BaseModel):
+    slot_id: str
+    title: str
+    time_window: str
+    activity: str
+    setting: str  # "Outdoor", "Indoor", "Transit"
+    suitability: str  # "Optimal", "Good", "Caution", "Avoid"
+    badge: str
+    color: str  # "emerald", "teal", "amber", "red"
+    forecast_note: str
+    guidance: str
+    scientific_explanation: str
+
+
+class OutdoorRecommendation(BaseModel):
+    is_outdoor_exercise_recommended: bool
+    safety_level: str  # "Favorable", "Conditional / Caution", "Unfavorable / Hazardous"
+    best_window: str
+    recommended_locations: str
+    precautions: List[str]
+    explanation: str
+
+
+class IndoorAlternative(BaseModel):
+    activity_name: str
+    indoor_setup_tip: str
+    air_quality_benefit: str
+
+
+class TransitSuggestion(BaseModel):
+    recommended_mode: str
+    co2_saved_kg: float
+    emission_reduction_pct: str
+    exposure_comparison: str
+    commute_tip: str
+
+
+class ExposureReductionTip(BaseModel):
+    tip: str
+    priority: str  # "High", "Medium", "Low"
+    timing: str
+    reason: str
+
+
+class SmartPlannerRequest(BaseModel):
+    city: str
+    air_quality: MeasuredAirQualityContext
+    hourly_forecast: Optional[List[HourlyPoint]] = []
+    preferences: PlannerPreferencesInput
+    persona_id: Optional[str] = "general"
+
+
+class SmartPlannerResponse(BaseModel):
+    city: str
+    aqi_value: Optional[int] = None
+    aqi_category: str
+    prominent_pollutant: str
+    forecast_used: bool
+    forecast_status_label: str
+    routine_slots: List[RoutineSlot]
+    outdoor_recommendation: OutdoorRecommendation
+    indoor_alternatives: List[IndoorAlternative]
+    transport_suggestion: TransitSuggestion
+    exposure_tips: List[ExposureReductionTip]
+    scientific_rationale_summary: str
+    medical_disclaimer: str
+    model_used: str
+    is_ai_generated: bool
+
