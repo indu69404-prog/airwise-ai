@@ -204,6 +204,8 @@ export default function App() {
             <AIRecommendationsSection 
               selectedPersona={selectedPersona}
               selectedCity={selectedCity}
+              liveData={liveData}
+              aqiStandard={aqiStandard}
               onOpenChat={() => setChatDrawerOpen(true)}
             />
           </section>
@@ -251,6 +253,8 @@ export default function App() {
         onClose={() => setChatDrawerOpen(false)}
         selectedCity={selectedCity}
         selectedPersona={selectedPersona}
+        liveData={liveData}
+        aqiStandard={aqiStandard}
       />
 
       {/* Preferences / Settings Modal */}

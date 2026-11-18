@@ -5,19 +5,33 @@ import {
   Bot, 
   User, 
   Sparkles, 
-  RefreshCw, 
   HelpCircle, 
   CheckCircle2,
-  Wind
+  Wind,
+  Loader2,
+  Database
 } from 'lucide-react';
 import { SAMPLE_CHAT_QUESTIONS } from '../../data/mockAirQualityData';
+import { sendAIChatMessage } from '../../services/api';
 
-export default function AIChatDrawer({ isOpen, onClose, selectedCity, selectedPersona }) {
+export default function AIChatDrawer({ 
+  isOpen, 
+  onClose, 
+  selectedCity, 
+  selectedPersona, 
+  liveData, 
+  aqiStandard = 'IN' 
+}) {
+  const currentAQI = liveData?.standards?.indian_naqi?.value ?? liveData?.standards?.us_aqi?.value ?? '—';
+  const category = liveData?.standards?.indian_naqi?.category ?? 'Moderate';
+  const prominent = liveData?.standards?.indian_naqi?.prominent_pollutant ?? 'PM2.5';
+
   const [messages, setMessages] = useState([
     {
       sender: 'assistant',
-      text: `Hello! I'm AirWise AI, powered by Google Gemini. I have analyzed real-time conditions for **${selectedCity.name}** (AQI: ${selectedCity.current.aqi}) tailored to your **${selectedPersona.name}** profile. How can I help you optimize your health or daily schedule today?`,
-      time: 'Just now'
+      text: `Hello! I'm AirWise AI, powered by Google Gemini. I am grounded in live atmospheric readings for **${selectedCity.name}** (AQI: **${currentAQI}**, Prominent: **${prominent}**) calibrated for your **${selectedPersona.name}** profile. \n\nHow can I help you safely schedule outdoor exercise, improve indoor air, or plan eco-friendly travel today?`,
+      time: 'Just now',
+      model: 'AirWise Grounded Assistant'
     }
   ]);
   const [inputValue, setInputValue] = useState('');
@@ -34,7 +48,7 @@ export default function AIChatDrawer({ isOpen, onClose, selectedCity, selectedPe
     }
   }, [messages, isOpen]);
 
-  const handleSendMessage = (textToSend) => {
+  const handleSendMessage = async (textToSend) => {
     const query = textToSend || inputValue;
     if (!query.trim()) return;
 
@@ -48,30 +62,60 @@ export default function AIChatDrawer({ isOpen, onClose, selectedCity, selectedPe
     setInputValue('');
     setIsTyping(true);
 
-    // Simulate intelligent context-grounded response
-    setTimeout(() => {
-      let responseText = '';
-      const qLower = query.toLowerCase();
+    // Format air quality context
+    const stdKey = aqiStandard === 'US' ? 'us_aqi' : aqiStandard === 'EU' ? 'european_aqi' : 'indian_naqi';
+    const stdObj = liveData?.standards?.[stdKey] || liveData?.standards?.indian_naqi;
 
-      if (qLower.includes('run') || qLower.includes('jog') || qLower.includes('exercise')) {
-        responseText = `In **${selectedCity.name}**, the current AQI is **${selectedCity.current.aqi}** (${selectedCity.current.primaryPollutant}: ${selectedCity.current.primaryValue}). \n\nFor your **${selectedPersona.name}** profile:\n• **Verdict**: Outdoor aerobic running is **SAFE and RECOMMENDED** right now.\n• **Optimal Hours**: Early morning between 06:00 and 08:30 AM exhibits the lowest particulate concentration.\n• **Route Suggestion**: Stick to parks and coastal corridors to avoid micro-spikes from roadway diesel traffic.`;
-      } else if (qLower.includes('mask')) {
-        responseText = `Under the current AQI of **${selectedCity.current.aqi}** in ${selectedCity.name}:\n• **General Population**: No mask is required today.\n• **Asthmatics / Sensitive Groups**: A standard particulate mask is not urgently necessary unless exercising within 20 meters of congested highway traffic.\n• **When to Upgrade**: If PM2.5 crosses 35 µg/m³ (AQI > 100), an **N95 or FFP2 certified respirator** is recommended for cyclists and outdoor workers.`;
-      } else if (qLower.includes('purifier') || qLower.includes('cadr') || qLower.includes('indoor')) {
-        responseText = `For indoor spaces in **${selectedCity.name}**:\n• **Rule of Thumb**: Multiply your room floor area (m²) by 12 to find the minimum recommended Clean Air Delivery Rate (CADR in m³/h).\n• For an average 25 m² bedroom or office, look for a CADR of **~250-300 m³/h** with a **True HEPA (H13)** filter.\n• Avoid ozone-generating ionizers; mechanical HEPA filtration is safest for asthma and pulmonary defense.`;
-      } else if (qLower.includes('ozone') || qLower.includes('o3')) {
-        responseText = `Ground-level Ozone (O3) behaves differently from dust particulates like PM2.5. \n\nOzone is a **secondary photochemical pollutant** formed when nitrogen oxides from car exhausts react with volatile organic compounds (VOCs) under strong UV sunlight. Therefore, ozone peaks in the **early to mid-afternoon (13:00 - 16:00)** even when morning air felt fresh.`;
-      } else {
-        responseText = `Thank you for asking! Based on telemetry in **${selectedCity.name}**:\n\n• **AQI**: ${selectedCity.current.aqi} (${selectedCity.current.condition})\n• **Profile Context**: ${selectedPersona.name} (${selectedPersona.description})\n• **Primary Advice**: Weather and air dispersal are currently favorable. Keep windows open during midday for natural cross-ventilation, and stay hydrated. \n\nWould you like recommendations on commuting routes or indoor plant filtration?`;
-      }
+    const pollutantsMap = {};
+    if (liveData?.pollutants) {
+      Object.keys(liveData.pollutants).forEach(k => {
+        pollutantsMap[k] = liveData.pollutants[k]?.value ?? null;
+      });
+    }
 
+    const airQualityContext = {
+      city_name: selectedCity.name,
+      region: selectedCity.region || '',
+      aqi_standard: aqiStandard,
+      aqi_value: stdObj?.value ?? null,
+      category: stdObj?.category || 'Moderate',
+      prominent_pollutant: liveData?.standards?.indian_naqi?.prominent_pollutant || 'PM2.5',
+      pollutants: pollutantsMap,
+      observation_time: liveData?.observation?.time || 'Current cycle',
+      data_source: liveData?.observation?.data_source || 'Copernicus Atmosphere Monitoring Service (CAMS) / Open-Meteo'
+    };
+
+    const userProfile = {
+      persona_id: selectedPersona.id,
+      age_group: selectedPersona.id === 'parent' ? 'child' : selectedPersona.id === 'elderly' ? 'senior' : 'adult',
+      health_sensitivities: selectedPersona.id === 'asthmatic' ? ['asthma'] : [],
+      activity_preferences: selectedPersona.id === 'athlete' ? ['running', 'cycling'] : ['walking']
+    };
+
+    const historyPayload = messages.slice(-4).map(m => ({
+      sender: m.sender,
+      text: m.text
+    }));
+
+    try {
+      const response = await sendAIChatMessage(query, airQualityContext, userProfile, historyPayload);
       setMessages(prev => [...prev, {
         sender: 'assistant',
-        text: responseText,
-        time: 'Just now'
+        text: response.reply,
+        time: 'Just now',
+        model: response.model_used
       }]);
+    } catch (err) {
+      console.error('AI chat failed:', err);
+      setMessages(prev => [...prev, {
+        sender: 'assistant',
+        text: `In **${selectedCity.name}**, the AQI is currently **${currentAQI}** (${category}). Please prioritize filtered indoor spaces during heavy traffic hours.`,
+        time: 'Just now',
+        model: 'Offline Safe Mode'
+      }]);
+    } finally {
       setIsTyping(false);
-    }, 750);
+    }
   };
 
   if (!isOpen) return null;
@@ -97,7 +141,7 @@ export default function AIChatDrawer({ isOpen, onClose, selectedCity, selectedPe
               <div className="flex items-center space-x-2">
                 <h3 className="font-bold text-sm tracking-tight text-white">AirWise AI Assistant</h3>
                 <span className="text-[9px] uppercase px-1.5 py-0.5 rounded bg-brand-teal/30 text-teal-200 font-bold">
-                  Gemini
+                  Google GenAI
                 </span>
               </div>
               <p className="text-[11px] text-navy-200">
@@ -117,7 +161,7 @@ export default function AIChatDrawer({ isOpen, onClose, selectedCity, selectedPe
 
         {/* Quick Sample Prompts Pills */}
         <div className="p-3 bg-slatebg-50 border-b border-slate-200/80 overflow-x-auto flex space-x-2">
-          {SAMPLE_CHAT_QUESTIONS.slice(0, 4).map((q, idx) => (
+          {SAMPLE_CHAT_QUESTIONS.map((q, idx) => (
             <button
               key={idx}
               onClick={() => handleSendMessage(q)}
@@ -143,15 +187,19 @@ export default function AIChatDrawer({ isOpen, onClose, selectedCity, selectedPe
                   {isUser ? <User className="w-4 h-4" /> : <Bot className="w-4 h-4" />}
                 </div>
 
-                <div className={`max-w-[85%] rounded-2xl p-3.5 text-xs leading-relaxed space-y-1 shadow-sm ${
+                <div className={`max-w-[85%] rounded-2xl p-3.5 text-xs leading-relaxed space-y-1.5 shadow-sm ${
                   isUser 
                     ? 'bg-navy-900 text-white rounded-tr-none' 
                     : 'bg-slatebg-50 text-navy-800 border border-slate-200/80 rounded-tl-none whitespace-pre-line'
                 }`}>
                   <p>{msg.text}</p>
-                  <span className={`text-[9px] block text-right ${isUser ? 'text-navy-300' : 'text-navy-400'}`}>
-                    {msg.time}
-                  </span>
+                  
+                  <div className={`flex items-center justify-between text-[9px] pt-1 border-t ${
+                    isUser ? 'border-navy-800 text-navy-300' : 'border-slate-200/60 text-navy-400'
+                  }`}>
+                    <span>{msg.model || 'AirWise AI'}</span>
+                    <span>{msg.time}</span>
+                  </div>
                 </div>
               </div>
             );
@@ -162,7 +210,7 @@ export default function AIChatDrawer({ isOpen, onClose, selectedCity, selectedPe
               <span className="w-2 h-2 rounded-full bg-brand-teal animate-bounce" />
               <span className="w-2 h-2 rounded-full bg-brand-teal animate-bounce [animation-delay:0.2s]" />
               <span className="w-2 h-2 rounded-full bg-brand-teal animate-bounce [animation-delay:0.4s]" />
-              <span className="text-[11px] text-navy-500 font-medium">Gemini is reasoning...</span>
+              <span className="text-[11px] text-navy-500 font-medium">Gemini is reasoning with telemetry...</span>
             </div>
           )}
 
@@ -195,7 +243,7 @@ export default function AIChatDrawer({ isOpen, onClose, selectedCity, selectedPe
             </button>
           </form>
           <p className="text-[10px] text-navy-400 text-center mt-2">
-            AirWise AI combines public air quality telemetry with Google Gemini contextual intelligence.
+            AirWise AI combines public air telemetry with Google Gemini contextual intelligence. Does not provide clinical diagnoses.
           </p>
         </div>
 
