@@ -41,22 +41,29 @@ _REC_CACHE: Dict[str, Dict[str, Any]] = {}
 CACHE_TTL = 600  # 10 minutes
 
 MEDICAL_DISCLAIMER = (
-    "Notice: AirWise AI provides general environmental exposure and wellness recommendations "
+    "Notice: AirWise Assistant provides general environmental exposure and wellness recommendations "
     "based on atmospheric telemetry and meteorological models. It does not provide medical diagnoses, "
     "clinical advice, or individual treatment plans. Individuals with chronic cardiovascular or "
     "pulmonary conditions should consult their licensed healthcare provider."
 )
 
-SYSTEM_INSTRUCTION = f"""You are AirWise AI, an expert Environmental Health and Urban Air Quality Intelligence Assistant.
+SYSTEM_INSTRUCTION = f"""You are AirWise Assistant, an expert Environmental Health, Urban Air Quality, and Sustainable Living Intelligence Assistant.
 Your mission is to help urban residents understand air pollution, reduce personal exposure, optimize indoor air quality, plan sustainable routines, and adopt eco-responsible habits.
 
 CRITICAL INSTRUCTIONS & SAFETY RULES:
-1. FACTUAL GROUNDING: You are provided with real measured atmospheric air quality readings. You must strictly ground your summary and advice on these exact measured numbers. NEVER hallucinate, invent, or alter pollutant values or AQI figures.
+1. FACTUAL GROUNDING: You are provided with real measured atmospheric air quality readings for the user's city. You must strictly ground your summary and advice on these exact measured numbers. NEVER hallucinate, invent, or alter pollutant values or AQI figures.
 2. NO CLINICAL DIAGNOSES: Never provide clinical diagnoses, medical certainty, or drug prescriptions. Frame guidance as preventive lifestyle and exposure reduction measures.
 3. DATA COMPLETENESS & UNCERTAINTY: If any pollutant measurement is null or missing, explicitly state what is missing and how it affects certainty.
-4. PERSONALIZATION: Adapt tone and guidance strictly to the user's voluntary profile (age group, health sensitivities like asthma, outdoor plans, transport choices).
-5. PRACTICAL & ACTIONABLE: Use clear, empathetic, accessible language. Offer concrete timing shifts, green routing, and ventilation schedules.
-6. MANDATORY DISCLAIMER: Always uphold the safety disclaimer.
+4. COMPREHENSIVE DOMAIN EXPERTISE: Answer queries clearly on:
+   - Air pollution mechanisms & particulate impacts (PM2.5, PM10, Ozone, NO2, CO, SO2)
+   - AQI interpretation (Indian NAQI - CPCB, US EPA AQI, European CAQI)
+   - Indoor air quality (HEPA filtration, CADR sizing, ventilation timing, CO2, humidity, houseplants)
+   - Outdoor activity planning & exercise safety windows
+   - Eco-friendly transit (Metro, cycling, walking, EV carbon savings vs ICE vehicles)
+   - Sustainable habits & exposure reduction
+5. PERSONALIZATION: Adapt tone and guidance strictly to the user's voluntary profile (age group, health sensitivities like asthma, outdoor plans, transport choices).
+6. PRACTICAL & ACTIONABLE: Use clear, empathetic, accessible language with concise bullet points.
+7. MANDATORY DISCLAIMER: Always uphold the medical safety disclaimer.
 
 {MEDICAL_DISCLAIMER}
 """
@@ -155,7 +162,6 @@ def _generate_calibrated_fallback(req: AIRecommendationRequest) -> GeminiRecomme
     if up and (up.persona_id in ["asthmatic", "parent", "elderly"] or "asthma" in (up.health_sensitivities or [])):
         is_sensitive = True
 
-    # Risk level determination
     if aqi <= 50:
         risk = "Low"
         headline = f"Clean, Satisfactory Air Quality in {aq.city_name}"
@@ -291,7 +297,7 @@ async def generate_ai_recommendations(req: AIRecommendationRequest) -> AIRecomme
         return cached
 
     api_key = settings.GEMINI_API_KEY.strip()
-    model_name = settings.GEMINI_MODEL.strip() or "gemini-2.5-flash"
+    model_name = settings.GEMINI_MODEL.strip() or "gemini-3.8-flash"
 
     # If no API key configured, return calibrated heuristic fallback with informative metadata
     if not api_key:
@@ -320,12 +326,11 @@ async def generate_ai_recommendations(req: AIRecommendationRequest) -> AIRecomme
         client = genai.Client(api_key=api_key, http_options={"timeout": 10000})
         config = types.GenerateContentConfig(
             system_instruction=SYSTEM_INSTRUCTION,
-            temperature=0.2,  # Low temperature for precise adherence to factual telemetry
+            temperature=0.2,
             response_mime_type="application/json",
             response_schema=GeminiRecommendationResult
         )
 
-        # Async generation call
         response = await client.aio.models.generate_content(
             model=model_name,
             contents=prompt,
@@ -359,7 +364,6 @@ async def generate_ai_recommendations(req: AIRecommendationRequest) -> AIRecomme
     except Exception as e:
         print(f"[Gemini Service] Unexpected generation error: {e}. Falling back to calibrated rules.")
 
-    # Graceful fallback on error
     fallback_data = _generate_calibrated_fallback(req)
     return AIRecommendationEnvelope(
         is_ai_generated=False,
@@ -378,56 +382,155 @@ async def generate_ai_recommendations(req: AIRecommendationRequest) -> AIRecomme
     )
 
 
+def _build_rich_fallback_chat(query: str, aq: Any, up: Any) -> str:
+    """
+    Rich conversational fallback covering all 7 core AirWise domains
+    when Gemini API key is offline or unavailable.
+    """
+    q_lower = query.lower()
+    city = aq.city_name
+    aqi = aq.aqi_value if aq.aqi_value is not None else 80
+    cat = aq.category
+    prominent = aq.prominent_pollutant or "PM2.5"
+    pm25 = aq.pollutants.get("pm2_5")
+    pm10 = aq.pollutants.get("pm10")
+    std = aq.aqi_standard
+
+    # Domain 1: Outdoor Exercise / Jogging / Running
+    if any(k in q_lower for k in ["run", "jog", "exercise", "walk", "cycling", "workout", "cardio", "sports", "marathon"]):
+        is_safe = aqi <= 100
+        safe_str = "SAFE and ENCOURAGED" if is_safe else "CAUTION RECOMMENDED"
+        return (
+            f"Based on live telemetry for **{city}** (AQI: **{aqi}**, Category: **{cat}**, Standard: **{std}**):\n\n"
+            f"• **Exercise Verdict**: **{safe_str}**.\n"
+            f"• **Why**: Prominent pollutant is **{prominent}** (PM2.5: {pm25 or '—'} µg/m³ vs WHO 24h limit of 15 µg/m³).\n"
+            f"• **Optimal Training Window**: **06:00 - 08:30 AM** or after **19:30 PM**, when thermal convection disperses vehicle tailpipe gases.\n"
+            f"• **Routing Tip**: Run inside green parks or tree-lined pathways. Trees reduce localized particulate exposure by up to 35% compared to roadside sidewalks."
+        )
+
+    # Domain 2: Masks & Personal Protective Equipment
+    elif any(k in q_lower for k in ["mask", "n95", "ffp2", "cloth", "respirator", "protection"]):
+        if aqi <= 100:
+            mask_advice = "Standard outdoor activities **do not require a mask** today."
+        elif aqi <= 200:
+            mask_advice = "An **N95 or FFP2 certified particulate respirator** is recommended for cyclists, traffic commuters, and sensitive individuals."
+        else:
+            mask_advice = "An **N95/FFP2 respirator** is strongly advised for anyone spending more than 15 minutes outdoors."
+
+        return (
+            f"Regarding respiratory protection in **{city}** (Current AQI: **{aqi}**):\n\n"
+            f"• **Recommendation**: {mask_advice}\n"
+            f"• **Why Cloth / Surgical Masks Fail**: Standard surgical and cloth masks only filter large droplets (>3 microns). They leak fine **PM2.5 particles (0.3 - 2.5 microns)** which penetrate deep into lung tissue.\n"
+            f"• **Fitting Tip**: Ensure an airtight seal around the nose bridge and chin; facial hair reduces filtration efficacy by up to 60%."
+        )
+
+    # Domain 3: Houseplants & Natural Purification
+    elif any(k in q_lower for k in ["plant", "houseplant", "snake plant", "spider plant", "peace lily", "greenery"]):
+        return (
+            f"Scientifically proven clean-air houseplants according to NASA Clean Air studies:\n\n"
+            f"• **Snake Plant (Sansevieria)**: Unique Crassulacean Acid Metabolism (CAM) plant that absorbs CO2 and releases oxygen **at night**. Perfect for bedrooms.\n"
+            f"• **Spider Plant (Chlorophytum)**: Safely filters household carbon monoxide and formaldehyde from synthetic carpets.\n"
+            f"• **Peace Lily (Spathiphyllum)**: Absorbs airborne trichloroethylene and benzene while elevating dry indoor humidity.\n"
+            f"• *Reality Check*: While plants provide excellent psychological and humidity benefits, pair them with a mechanical **HEPA purifier** for fine PM2.5 particulate defense."
+        )
+
+    # Domain 4: Indoor Air Quality & CADR / Purifiers
+    elif any(k in q_lower for k in ["purifier", "cadr", "hepa", "filter", "indoor", "room", "bedroom", "kitchen", "voc"]):
+        return (
+            f"For indoor air management in **{city}**:\n\n"
+            f"• **Air Purifier Sizing Rule**: Calculate minimum CADR (Clean Air Delivery Rate) by multiplying room area in m² by **12** (or sq ft by 0.67).\n"
+            f"  - *Example*: A 25 m² (270 sq ft) bedroom requires a CADR of **~300 m³/h (175 CFM)**.\n"
+            f"• **Filter Type**: Choose **True HEPA (H13 grade)** which traps 99.97% of particulates down to 0.3 microns. Avoid uncertified ozone-generating ionizers.\n"
+            f"• **Kitchen Defense**: Gas stoves release nitrogen dioxide (NO2) and carbon monoxide. Always run exhaust ventilation on HIGH before igniting burners.\n"
+            f"• **Optimal Placement**: Place the air purifier 30cm away from walls in the breathing zone of the room, not hidden behind furniture."
+        )
+
+    # Domain 4: Ventilation & Windows
+    elif any(k in q_lower for k in ["ventilate", "window", "open window", "airing", "fresh air", "co2"]):
+        return (
+            f"Here is the scientifically optimal window ventilation strategy for **{city}**:\n\n"
+            f"• **Best Window**: **10:00 AM - 13:00 PM** (Midday).\n"
+            f"• **Why Midday?**: Atmospheric boundary layer rises with solar heating, causing surface traffic emissions to disperse vertically.\n"
+            f"• **Avoid**: 08:00 - 10:00 AM (Morning rush) and 17:30 - 20:00 PM (Evening congestion) when cold ground temperatures trap vehicle exhaust.\n"
+            f"• **Technique**: Open opposing windows for **15-20 minutes** for rapid cross-flush without letting interior surfaces absorb outdoor particulates."
+        )
+
+    # Domain 5: Sustainable Transportation & Mobility
+    elif any(k in q_lower for k in ["transport", "commute", "travel", "metro", "subway", "bike", "car", "co2", "emission"]):
+        return (
+            f"Comparing transit choices for an 8 km urban commute in **{city}**:\n\n"
+            f"1. **Electric Metro / Subway**: **92% CO2 reduction** vs car. Zero direct street-level exhaust exposure. (AI Eco-Score: 98/100).\n"
+            f"2. **Bicycle / E-Bike**: **100% Zero Direct CO2**. Outstanding cardio wellness. Choose greenway trails set back from bumper-to-bumper roads.\n"
+            f"3. **Walking**: Zero carbon. Avoid walking on medians or curbs during stop-and-go traffic where idling tailpipes emit concentrated benzene.\n"
+            f"4. **Private Gasoline Car**: Emits ~1.45 kg CO2 per 10km and contributes to local urban NO2. If driving, set AC to **Internal Recirculation**."
+        )
+
+    # Domain 6: AQI Meaning & Health Interpretation
+    elif any(k in q_lower for k in ["what is aqi", "interpret", "scale", "meaning", "cpcb", "naqi", "ppm", "ug/m3", "standard"]):
+        return (
+            f"Understanding Air Quality Indices in **{city}**:\n\n"
+            f"• **Indian NAQI (CPCB)**: Ranges from 0 to 500 across 6 categories: *Good (0-50), Satisfactory (51-100), Moderate (101-200), Poor (201-300), Very Poor (301-400), Severe (401-500)*.\n"
+            f"• **Your Current Station**: AQI is **{aqi}** ({cat}) under the **{std}** standard.\n"
+            f"• **Prominent Active Pollutant**: **{prominent}** is currently the sub-index driver.\n"
+            f"• **Health Meaning**: Under *{cat}*, the general public is safe for normal activities, but asthmatics and sensitive groups should monitor for coughing or shortness of breath."
+        )
+
+
+    # General / Default Answer
+    else:
+        return (
+            f"Based on real-time observations in **{city}**:\n\n"
+            f"• **Air Quality Index**: **{aqi}** ({cat}, Standard: **{std}**)\n"
+            f"• **Prominent Active Pollutant**: **{prominent}**\n"
+            f"• **Fine Particles (PM2.5)**: {pm25 or '—'} µg/m³\n"
+            f"• **Coarse Dust (PM10)**: {pm10 or '—'} µg/m³\n\n"
+            f"**Daily Actionable Takeaways**:\n"
+            f"1. **Ventilation**: Air rooms during midday (10:00 - 13:00) when traffic exhaust has dispersed.\n"
+            f"2. **Outdoor Routine**: {'Ideal conditions for outdoor activity.' if aqi <= 100 else 'Shift strenuous running to early mornings.'}\n"
+            f"3. **Transit Choice**: Use the electric metro to eliminate street-level exhaust exposure.\n\n"
+            "Feel free to ask specific questions about jogging safety, air purifier sizing, mask types, or low-emission travel!"
+        )
+
+
 async def chat_with_gemini(req: AIChatRequest) -> AIChatResponse:
     """
-    Conversational endpoint for AirWise AI Assistant grounded in measured telemetry.
+    Conversational endpoint for AirWise Assistant grounded in live telemetry
+    and multi-turn session history.
     """
     api_key = settings.GEMINI_API_KEY.strip()
-    model_name = settings.GEMINI_MODEL.strip() or "gemini-2.5-flash"
+    model_name = settings.GEMINI_MODEL.strip() or "gemini-3.8-flash"
     aq = req.air_quality
     up = req.user_profile
 
+    # Build multi-turn context
+    history_text = ""
+    if req.conversation_history:
+        turns = []
+        for turn in req.conversation_history[-6:]:
+            sender = "User" if turn.get("sender") == "user" else "Assistant"
+            turns.append(f"{sender}: {turn.get('text', '')}")
+        history_text = "CONVERSATION HISTORY:\n" + "\n".join(turns) + "\n\n"
+
     context_prompt = (
-        f"USER CONTEXT:\n"
-        f"- City: {aq.city_name}\n"
-        f"- AQI: {aq.aqi_value} ({aq.category}, Standard: {aq.aqi_standard})\n"
+        f"{history_text}"
+        f"CURRENT REAL-TIME CONTEXT:\n"
+        f"- Urban Station: {aq.city_name} ({aq.region or 'India / World'})\n"
+        f"- Current AQI: {aq.aqi_value} ({aq.category}, Standard: {aq.aqi_standard})\n"
         f"- Prominent Pollutant: {aq.prominent_pollutant}\n"
         f"- PM2.5: {aq.pollutants.get('pm2_5', 'Not reported')} µg/m³\n"
         f"- PM10: {aq.pollutants.get('pm10', 'Not reported')} µg/m³\n"
-        f"- Persona: {getattr(up, 'persona_id', 'General')}\n\n"
+        f"- Ozone: {aq.pollutants.get('o3', 'Not reported')} µg/m³\n"
+        f"- User Profile Persona: {getattr(up, 'persona_id', 'General')}\n\n"
         f"USER QUESTION: {req.message}\n\n"
-        "Answer concisely, empathetically, and factually based on the measured telemetry. "
-        "Do not invent facts or provide medical diagnoses."
+        "Please provide a practical, empathetic, and scientifically grounded response. "
+        "Reference the exact measured numbers where helpful. Do not invent numbers or give clinical medical diagnoses."
     )
 
     if not api_key:
-        # Grounded conversational fallback
-        q_lower = req.message.lower()
-        if "jog" in q_lower or "run" in q_lower or "exercise" in q_lower:
-            reply = (
-                f"In **{aq.city_name}**, the measured AQI is currently **{aq.aqi_value}** ({aq.category}) "
-                f"with {aq.prominent_pollutant} as the prominent pollutant.\n\n"
-                f"• **Exercise Safety**: {'Outdoor cardio is safe and encouraged.' if (aq.aqi_value or 0) <= 100 else 'Consider indoor aerobic alternatives to minimize deep lung particulate inhalation.'}\n"
-                f"• **Optimal Timing**: Early morning (06:00 - 08:30 AM) generally has lower atmospheric traffic exhaust.\n"
-                f"• **Route**: Prefer tree-lined parks or greenways set back from main motorways."
-            )
-        elif "mask" in q_lower:
-            reply = (
-                f"With the current AQI of **{aq.aqi_value}** in {aq.city_name}:\n\n"
-                f"• {'Standard everyday activities do not require a mask.' if (aq.aqi_value or 0) <= 100 else 'An N95 or FFP2 certified particulate respirator is recommended for prolonged outdoor commutes or cycling.'}\n"
-                f"• Cloth masks do not filter fine PM2.5 particles effectively."
-            )
-        else:
-            reply = (
-                f"Based on real-time observations in **{aq.city_name}**:\n"
-                f"• **AQI**: {aq.aqi_value} ({aq.category}, {aq.aqi_standard} standard)\n"
-                f"• **Prominent Active Pollutant**: {aq.prominent_pollutant}\n\n"
-                "To reduce exposure, ventilate rooms during midday when morning rush emissions have cleared, "
-                "and favor low-emission transit like the electric metro."
-            )
+        reply = _build_rich_fallback_chat(req.message, aq, up)
         return AIChatResponse(
             reply=reply,
-            model_used="Calibrated Rule Assistant",
+            model_used="AirWise Calibrated Assistant (Configure GEMINI_API_KEY in backend/.env for Gemini)",
             is_ai_generated=False,
             disclaimer=MEDICAL_DISCLAIMER
         )
@@ -450,13 +553,11 @@ async def chat_with_gemini(req: AIChatRequest) -> AIChatResponse:
             disclaimer=MEDICAL_DISCLAIMER
         )
     except Exception as e:
-        print(f"[Gemini Chat Error] {e}")
+        print(f"[Gemini Chat Error] {e}. Falling back to rich grounded rules.")
+        reply = _build_rich_fallback_chat(req.message, aq, up)
         return AIChatResponse(
-            reply=(
-                f"In **{aq.city_name}**, the current AQI is **{aq.aqi_value}** ({aq.category}). "
-                "For your safety, prefer filtered indoor spaces during traffic peaks and monitor local advisories."
-            ),
-            model_used="Fallback Assistant",
+            reply=reply,
+            model_used="AirWise Calibrated Assistant (Gemini Fallback)",
             is_ai_generated=False,
             disclaimer=MEDICAL_DISCLAIMER
         )

@@ -5,14 +5,71 @@ import {
   Bot, 
   User, 
   Sparkles, 
-  HelpCircle, 
-  CheckCircle2,
-  Wind,
-  Loader2,
-  Database
+  RotateCcw, 
+  Copy, 
+  Check, 
+  AlertCircle, 
+  Activity, 
+  Home, 
+  ShieldCheck, 
+  Train, 
+  Gauge, 
+  Leaf, 
+  Info
 } from 'lucide-react';
-import { SAMPLE_CHAT_QUESTIONS } from '../../data/mockAirQualityData';
 import { sendAIChatMessage } from '../../services/api';
+
+// Categorized suggested questions covering the 7 core domains
+const CATEGORIZED_SUGGESTIONS = [
+  {
+    category: 'Exercise',
+    icon: Activity,
+    questions: [
+      "Is it safe to run or exercise outdoors right now?",
+      "What is the best time today for an outdoor workout?"
+    ]
+  },
+  {
+    category: 'Indoor Air',
+    icon: Home,
+    questions: [
+      "What air purifier CADR is needed for a 25m² bedroom?",
+      "When is the best time of day to ventilate and open windows?"
+    ]
+  },
+  {
+    category: 'Protection',
+    icon: ShieldCheck,
+    questions: [
+      "What type of mask actually filters PM2.5 effectively?",
+      "Do cloth masks protect against vehicle exhaust particles?"
+    ]
+  },
+  {
+    category: 'Mobility',
+    icon: Train,
+    questions: [
+      "How much CO2 and exhaust exposure do I save taking the metro vs car?",
+      "What is the lowest-exposure route for my daily commute?"
+    ]
+  },
+  {
+    category: 'AQI Scale',
+    icon: Gauge,
+    questions: [
+      "How does Indian NAQI differ from US EPA AQI?",
+      "What health risks does the current prominent pollutant pose?"
+    ]
+  },
+  {
+    category: 'Greenery',
+    icon: Leaf,
+    questions: [
+      "Which indoor houseplants scientifically remove VOCs and CO2?",
+      "Can plants replace a mechanical HEPA air purifier?"
+    ]
+  }
+];
 
 export default function AIChatDrawer({ 
   isOpen, 
@@ -25,18 +82,32 @@ export default function AIChatDrawer({
   const currentAQI = liveData?.standards?.indian_naqi?.value ?? liveData?.standards?.us_aqi?.value ?? '—';
   const category = liveData?.standards?.indian_naqi?.category ?? 'Moderate';
   const prominent = liveData?.standards?.indian_naqi?.prominent_pollutant ?? 'PM2.5';
+  const stdLabel = aqiStandard === 'US' ? 'US EPA AQI' : aqiStandard === 'EU' ? 'European CAQI' : 'Indian NAQI (CPCB)';
 
-  const [messages, setMessages] = useState([
-    {
-      sender: 'assistant',
-      text: `Hello! I'm AirWise AI, powered by Google Gemini. I am grounded in live atmospheric readings for **${selectedCity.name}** (AQI: **${currentAQI}**, Prominent: **${prominent}**) calibrated for your **${selectedPersona.name}** profile. \n\nHow can I help you safely schedule outdoor exercise, improve indoor air, or plan eco-friendly travel today?`,
-      time: 'Just now',
-      model: 'AirWise Grounded Assistant'
-    }
-  ]);
+  const createInitialMessage = () => ({
+    id: 'init-1',
+    sender: 'assistant',
+    text: `Hello! I'm **AirWise Assistant**, your environmental intelligence guide powered by **Google Gemini**.
+
+I am grounded in live atmospheric readings for **${selectedCity.name}**:
+• **Air Quality Index**: **${currentAQI}** (${category})
+• **Standard**: ${stdLabel}
+• **Prominent Active Pollutant**: **${prominent}**
+• **User Profile**: ${selectedPersona.name} (${selectedPersona.description || 'Standard profile'})
+
+How can I help you safely schedule outdoor exercise, choose clean transit, or optimize your indoor air quality today?`,
+    time: 'Just now',
+    model: 'AirWise Assistant (Grounded)'
+  });
+
+  const [messages, setMessages] = useState([createInitialMessage()]);
   const [inputValue, setInputValue] = useState('');
   const [isTyping, setIsTyping] = useState(false);
+  const [copiedId, setCopiedId] = useState(null);
+  const [errorMessage, setErrorMessage] = useState(null);
+  const [activeCategory, setActiveCategory] = useState('All');
   const messagesEndRef = useRef(null);
+  const inputRef = useRef(null);
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -45,19 +116,36 @@ export default function AIChatDrawer({
   useEffect(() => {
     if (isOpen) {
       scrollToBottom();
+      setTimeout(() => inputRef.current?.focus(), 150);
     }
   }, [messages, isOpen]);
 
+  // Handle Clear Chat
+  const handleClearChat = () => {
+    setMessages([createInitialMessage()]);
+    setErrorMessage(null);
+  };
+
+  // Copy message text to clipboard
+  const handleCopy = (id, text) => {
+    navigator.clipboard.writeText(text);
+    setCopiedId(id);
+    setTimeout(() => setCopiedId(null), 2000);
+  };
+
   const handleSendMessage = async (textToSend) => {
     const query = textToSend || inputValue;
-    if (!query.trim()) return;
+    if (!query.trim() || isTyping) return;
 
-    // Append user message
+    setErrorMessage(null);
+    const userMsgId = `user-${Date.now()}`;
     const userMsg = {
+      id: userMsgId,
       sender: 'user',
-      text: query,
-      time: 'Just now'
+      text: query.trim(),
+      time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
     };
+
     setMessages(prev => [...prev, userMsg]);
     setInputValue('');
     setIsTyping(true);
@@ -92,26 +180,31 @@ export default function AIChatDrawer({
       activity_preferences: selectedPersona.id === 'athlete' ? ['running', 'cycling'] : ['walking']
     };
 
-    const historyPayload = messages.slice(-4).map(m => ({
+    const historyPayload = messages.slice(-6).map(m => ({
       sender: m.sender,
       text: m.text
     }));
 
     try {
       const response = await sendAIChatMessage(query, airQualityContext, userProfile, historyPayload);
+      const aiMsgId = `ai-${Date.now()}`;
       setMessages(prev => [...prev, {
+        id: aiMsgId,
         sender: 'assistant',
         text: response.reply,
-        time: 'Just now',
+        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
         model: response.model_used
       }]);
     } catch (err) {
       console.error('AI chat failed:', err);
+      setErrorMessage('Could not reach the AI service. Showing calibrated atmospheric guidance below.');
+      const fallbackId = `ai-fallback-${Date.now()}`;
       setMessages(prev => [...prev, {
+        id: fallbackId,
         sender: 'assistant',
-        text: `In **${selectedCity.name}**, the AQI is currently **${currentAQI}** (${category}). Please prioritize filtered indoor spaces during heavy traffic hours.`,
-        time: 'Just now',
-        model: 'Offline Safe Mode'
+        text: `In **${selectedCity.name}**, the AQI is currently **${currentAQI}** (${category}).\n\n• **Prominent Pollutant**: **${prominent}**\n• **Guidance**: For your profile (${selectedPersona.name}), prioritize filtered indoor areas during peak vehicle commute hours. Consider using the electric metro to eliminate street-level tailpipe inhalation.`,
+        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        model: 'AirWise Calibrated Fallback'
       }]);
     } finally {
       setIsTyping(false);
@@ -126,98 +219,201 @@ export default function AIChatDrawer({
       <div 
         className="fixed inset-0 bg-navy-950/40 backdrop-blur-sm transition-opacity"
         onClick={onClose}
+        aria-hidden="true"
       />
 
       {/* Drawer Container */}
-      <div className="relative w-full max-w-lg bg-white h-full shadow-2xl flex flex-col z-10 animate-in slide-in-from-right duration-250">
+      <div className="relative w-full max-w-xl bg-white h-full shadow-2xl flex flex-col z-10 animate-in slide-in-from-right duration-250">
         
-        {/* Drawer Header */}
-        <div className="px-6 py-4 border-b border-slate-200/90 flex items-center justify-between bg-gradient-to-r from-navy-900 to-navy-800 text-white">
-          <div className="flex items-center space-x-3">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-brand-teal to-brand-emerald flex items-center justify-center text-white shadow-sm">
-              <Bot className="w-5 h-5" />
-            </div>
-            <div>
-              <div className="flex items-center space-x-2">
-                <h3 className="font-bold text-sm tracking-tight text-white">AirWise AI Assistant</h3>
-                <span className="text-[9px] uppercase px-1.5 py-0.5 rounded bg-brand-teal/30 text-teal-200 font-bold">
-                  Google GenAI
-                </span>
+        {/* 1. Header */}
+        <div className="px-5 py-4 border-b border-slate-200 bg-gradient-to-r from-navy-900 via-navy-850 to-navy-900 text-white flex flex-col gap-2">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center space-x-3">
+              <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-brand-teal to-brand-emerald flex items-center justify-center text-white shadow-md">
+                <Bot className="w-5 h-5" />
               </div>
-              <p className="text-[11px] text-navy-200">
-                Grounding: {selectedCity.name} • {selectedPersona.name}
-              </p>
+              <div>
+                <div className="flex items-center space-x-2">
+                  <h3 className="font-bold text-sm tracking-tight text-white">AirWise Assistant</h3>
+                  <span className="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full bg-brand-teal/20 text-teal-300 border border-teal-500/30 font-semibold flex items-center gap-1">
+                    <Sparkles className="w-2.5 h-2.5" />
+                    Gemini AI
+                  </span>
+                </div>
+                <p className="text-[11px] text-navy-200">
+                  Interactive Urban Air Quality & Sustainable Living Copilot
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center space-x-1">
+              <button 
+                onClick={handleClearChat}
+                title="Clear conversation history"
+                className="p-2 rounded-lg text-navy-300 hover:text-white hover:bg-white/10 transition-colors"
+                aria-label="Clear conversation"
+              >
+                <RotateCcw className="w-4 h-4" />
+              </button>
+              <button 
+                onClick={onClose}
+                className="p-2 rounded-lg text-navy-300 hover:text-white hover:bg-white/10 transition-colors"
+                aria-label="Close assistant"
+              >
+                <X className="w-5 h-5" />
+              </button>
             </div>
           </div>
 
-          <button 
-            onClick={onClose}
-            className="p-1.5 rounded-lg text-navy-300 hover:text-white hover:bg-white/10 transition-colors"
-            aria-label="Close assistant"
-          >
-            <X className="w-5 h-5" />
-          </button>
+          {/* Active Telemetry Context Banner */}
+          <div className="flex items-center justify-between bg-navy-800/80 rounded-lg px-3 py-1.5 text-[11px] border border-navy-700/60">
+            <div className="flex items-center space-x-2 truncate">
+              <span className="w-2 h-2 rounded-full bg-brand-teal animate-pulse" />
+              <span className="text-navy-200 truncate">
+                Station: <strong className="text-white">{selectedCity.name}</strong> • AQI: <strong className="text-brand-teal">{currentAQI}</strong> ({category})
+              </span>
+            </div>
+            <span className="text-[10px] text-navy-300 ml-2 flex-shrink-0">
+              Profile: <strong>{selectedPersona.name}</strong>
+            </span>
+          </div>
         </div>
 
-        {/* Quick Sample Prompts Pills */}
-        <div className="p-3 bg-slatebg-50 border-b border-slate-200/80 overflow-x-auto flex space-x-2">
-          {SAMPLE_CHAT_QUESTIONS.map((q, idx) => (
-            <button
-              key={idx}
-              onClick={() => handleSendMessage(q)}
-              className="text-[11px] font-medium bg-white hover:bg-slate-100 text-navy-700 px-3 py-1.5 rounded-xl border border-slate-200 whitespace-nowrap shadow-sm transition-colors flex-shrink-0"
-            >
-              {q}
-            </button>
-          ))}
+        {/* 2. Quick Suggestion Pills */}
+        <div className="px-4 py-2.5 bg-slatebg-50 border-b border-slate-200/90 flex flex-col gap-2">
+          <div className="flex items-center justify-between text-[11px] text-navy-500">
+            <span className="font-semibold flex items-center gap-1">
+              <Sparkles className="w-3.5 h-3.5 text-brand-teal" />
+              Suggested questions:
+            </span>
+            <div className="flex space-x-1">
+              {['All', 'Exercise', 'Indoor Air', 'Transit'].map(cat => (
+                <button
+                  key={cat}
+                  onClick={() => setActiveCategory(cat)}
+                  className={`px-2 py-0.5 rounded text-[10px] font-medium transition-colors ${
+                    activeCategory === cat 
+                      ? 'bg-navy-900 text-white' 
+                      : 'text-navy-600 hover:bg-slate-200/60'
+                  }`}
+                >
+                  {cat}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="flex space-x-2 overflow-x-auto pb-1 scrollbar-thin">
+            {CATEGORIZED_SUGGESTIONS
+              .filter(group => activeCategory === 'All' || group.category === activeCategory)
+              .flatMap(group => group.questions)
+              .slice(0, 6)
+              .map((q, idx) => (
+                <button
+                  key={idx}
+                  onClick={() => handleSendMessage(q)}
+                  disabled={isTyping}
+                  className="text-[11px] font-medium bg-white hover:bg-teal-50 hover:text-brand-teal text-navy-700 px-3 py-1.5 rounded-xl border border-slate-200 whitespace-nowrap shadow-xs transition-colors flex-shrink-0 disabled:opacity-50"
+                >
+                  {q}
+                </button>
+              ))}
+          </div>
         </div>
 
-        {/* Message Thread */}
-        <div className="flex-1 p-5 overflow-y-auto space-y-4">
-          {messages.map((msg, index) => {
+        {/* 3. Message Thread */}
+        <div className="flex-1 p-4 sm:p-5 overflow-y-auto space-y-4">
+          {messages.map((msg) => {
             const isUser = msg.sender === 'user';
+            const isCopied = copiedId === msg.id;
+
             return (
               <div 
-                key={index}
+                key={msg.id || msg.time}
                 className={`flex items-start space-x-2.5 ${isUser ? 'flex-row-reverse space-x-reverse' : ''}`}
               >
-                <div className={`w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0 text-xs ${
-                  isUser ? 'bg-navy-900 text-white' : 'bg-teal-50 text-brand-teal border border-teal-200'
+                <div className={`w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0 text-xs shadow-xs ${
+                  isUser 
+                    ? 'bg-navy-900 text-white' 
+                    : 'bg-teal-50 text-brand-teal border border-teal-200'
                 }`}>
                   {isUser ? <User className="w-4 h-4" /> : <Bot className="w-4 h-4" />}
                 </div>
 
-                <div className={`max-w-[85%] rounded-2xl p-3.5 text-xs leading-relaxed space-y-1.5 shadow-sm ${
+                <div className={`max-w-[85%] rounded-2xl p-4 text-xs leading-relaxed space-y-2 shadow-xs relative group ${
                   isUser 
                     ? 'bg-navy-900 text-white rounded-tr-none' 
-                    : 'bg-slatebg-50 text-navy-800 border border-slate-200/80 rounded-tl-none whitespace-pre-line'
+                    : 'bg-slatebg-50 text-navy-900 border border-slate-200/90 rounded-tl-none'
                 }`}>
-                  <p>{msg.text}</p>
+                  <div className="whitespace-pre-line leading-relaxed">
+                    {msg.text}
+                  </div>
                   
-                  <div className={`flex items-center justify-between text-[9px] pt-1 border-t ${
-                    isUser ? 'border-navy-800 text-navy-300' : 'border-slate-200/60 text-navy-400'
+                  {/* Footer metadata & copy action */}
+                  <div className={`flex items-center justify-between text-[10px] pt-2 border-t ${
+                    isUser ? 'border-navy-800 text-navy-300' : 'border-slate-200 text-navy-500'
                   }`}>
-                    <span>{msg.model || 'AirWise AI'}</span>
-                    <span>{msg.time}</span>
+                    <div className="flex items-center space-x-2">
+                      <span className="font-semibold">{msg.model || 'You'}</span>
+                      <span>•</span>
+                      <span>{msg.time}</span>
+                    </div>
+
+                    {!isUser && (
+                      <button
+                        onClick={() => handleCopy(msg.id, msg.text)}
+                        title="Copy response"
+                        className="p-1 rounded hover:bg-slate-200/60 text-navy-500 hover:text-navy-800 transition-colors flex items-center space-x-1"
+                        aria-label="Copy to clipboard"
+                      >
+                        {isCopied ? (
+                          <>
+                            <Check className="w-3 h-3 text-emerald-600" />
+                            <span className="text-[9px] text-emerald-600 font-bold">Copied</span>
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="w-3 h-3" />
+                            <span className="text-[9px]">Copy</span>
+                          </>
+                        )}
+                      </button>
+                    )}
                   </div>
                 </div>
               </div>
             );
           })}
 
+          {/* Typing Indicator */}
           {isTyping && (
-            <div className="flex items-center space-x-2 text-navy-400 text-xs pl-9">
-              <span className="w-2 h-2 rounded-full bg-brand-teal animate-bounce" />
-              <span className="w-2 h-2 rounded-full bg-brand-teal animate-bounce [animation-delay:0.2s]" />
-              <span className="w-2 h-2 rounded-full bg-brand-teal animate-bounce [animation-delay:0.4s]" />
-              <span className="text-[11px] text-navy-500 font-medium">Gemini is reasoning with telemetry...</span>
+            <div className="flex items-center space-x-2.5 pl-2 animate-in fade-in duration-200">
+              <div className="w-8 h-8 rounded-xl bg-teal-50 border border-teal-200 flex items-center justify-center text-brand-teal">
+                <Bot className="w-4 h-4 animate-pulse" />
+              </div>
+              <div className="bg-slatebg-50 border border-slate-200 rounded-2xl rounded-tl-none p-3.5 shadow-xs flex items-center space-x-2">
+                <span className="w-2 h-2 rounded-full bg-brand-teal animate-bounce" />
+                <span className="w-2 h-2 rounded-full bg-brand-teal animate-bounce [animation-delay:0.2s]" />
+                <span className="w-2 h-2 rounded-full bg-brand-teal animate-bounce [animation-delay:0.4s]" />
+                <span className="text-[11px] text-navy-600 font-medium ml-1">
+                  Gemini is synthesizing atmospheric guidance...
+                </span>
+              </div>
+            </div>
+          )}
+
+          {/* Error Banner */}
+          {errorMessage && (
+            <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-center space-x-2">
+              <AlertCircle className="w-4 h-4 text-amber-600 flex-shrink-0" />
+              <span>{errorMessage}</span>
             </div>
           )}
 
           <div ref={messagesEndRef} />
         </div>
 
-        {/* Input Bar */}
+        {/* 4. Input & Medical Grounding Disclaimer */}
         <div className="p-4 border-t border-slate-200 bg-white">
           <form 
             onSubmit={(e) => {
@@ -227,24 +423,31 @@ export default function AIChatDrawer({
             className="flex items-center space-x-2"
           >
             <input
+              ref={inputRef}
               type="text"
               value={inputValue}
               onChange={(e) => setInputValue(e.target.value)}
-              placeholder={`Ask Gemini about air quality in ${selectedCity.name}...`}
-              className="flex-1 px-4 py-2.5 rounded-xl border border-slate-200 text-xs text-navy-900 focus:outline-none focus:ring-2 focus:ring-brand-teal/30 focus:border-brand-teal bg-slatebg-50"
+              placeholder={`Ask about jogging, masks, CADR purifiers, or metro savings in ${selectedCity.name}...`}
+              disabled={isTyping}
+              className="flex-1 px-4 py-2.5 rounded-xl border border-slate-200 text-xs text-navy-900 focus:outline-none focus:ring-2 focus:ring-brand-teal/30 focus:border-brand-teal bg-slatebg-50 disabled:bg-slate-100"
             />
             <button
               type="submit"
               disabled={!inputValue.trim() || isTyping}
-              className="p-2.5 rounded-xl bg-brand-teal hover:bg-brand-tealLight disabled:opacity-50 text-white transition-colors shadow-sm"
+              className="px-4 py-2.5 rounded-xl bg-brand-teal hover:bg-brand-tealLight disabled:opacity-50 text-white font-medium text-xs transition-colors shadow-sm flex items-center space-x-1.5"
               aria-label="Send message"
             >
-              <Send className="w-4 h-4" />
+              <span>Send</span>
+              <Send className="w-3.5 h-3.5" />
             </button>
           </form>
-          <p className="text-[10px] text-navy-400 text-center mt-2">
-            AirWise AI combines public air telemetry with Google Gemini contextual intelligence. Does not provide clinical diagnoses.
-          </p>
+
+          <div className="flex items-center justify-center space-x-1.5 text-[10px] text-navy-400 text-center mt-2.5">
+            <Info className="w-3 h-3 text-navy-400 flex-shrink-0" />
+            <span>
+              Grounded in live telemetry & Google Gemini AI. Does not constitute clinical medical diagnosis.
+            </span>
+          </div>
         </div>
 
       </div>

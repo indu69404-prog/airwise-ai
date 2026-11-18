@@ -13,7 +13,7 @@ import AIChatDrawer from './components/dashboard/AIChatDrawer';
 import SettingsModal from './components/dashboard/SettingsModal';
 import { USER_PERSONAS } from './data/mockAirQualityData';
 import { fetchHealth, fetchCurrentAirQuality, fetchCuratedCities } from './services/api';
-import { AlertCircle, RefreshCw } from 'lucide-react';
+import { AlertCircle, RefreshCw, Bot, Sparkles } from 'lucide-react';
 
 // Default initial city: New Delhi, India
 const DEFAULT_INITIAL_CITY = {
@@ -245,6 +245,22 @@ export default function App() {
           </div>
         </footer>
 
+      </div>
+
+      {/* Floating AirWise Assistant Action Button */}
+      <div className="fixed bottom-6 right-6 z-40">
+        <button
+          onClick={() => setChatDrawerOpen(true)}
+          className="flex items-center space-x-2.5 bg-gradient-to-r from-navy-900 via-navy-800 to-navy-900 hover:from-navy-850 hover:to-navy-800 text-white px-4 py-3 rounded-full shadow-xl hover:shadow-2xl border border-slate-700/60 transition-all duration-200 group transform hover:-translate-y-0.5 active:translate-y-0"
+          aria-label="Open AirWise Assistant"
+        >
+          <div className="w-6 h-6 rounded-full bg-gradient-to-tr from-brand-teal to-brand-emerald flex items-center justify-center text-white relative shadow-xs">
+            <Bot className="w-3.5 h-3.5" />
+            <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-brand-teal animate-ping" />
+          </div>
+          <span className="text-xs font-semibold tracking-tight">Ask AirWise Assistant</span>
+          <Sparkles className="w-3.5 h-3.5 text-brand-teal group-hover:rotate-12 transition-transform" />
+        </button>
       </div>
 
       {/* Floating Chat Drawer */}
