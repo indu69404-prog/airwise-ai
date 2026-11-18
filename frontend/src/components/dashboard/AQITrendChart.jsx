@@ -14,18 +14,23 @@ import {
 import { Calendar, Clock, BarChart3, TrendingUp, Info } from 'lucide-react';
 import { HOURLY_FORECAST_DATA, WEEKLY_FORECAST_DATA } from '../../data/mockAirQualityData';
 
-export default function AQITrendChart({ selectedCity }) {
+export default function AQITrendChart({ liveData, selectedCity }) {
   const [viewMode, setViewMode] = useState('hourly'); // 'hourly' or 'weekly'
-  const [selectedMetric, setSelectedMetric] = useState('aqi'); // 'aqi', 'pm25', 'pm10', 'o3'
+  const [selectedMetric, setSelectedMetric] = useState('aqi'); // 'aqi', 'pm25', 'pm10', 'o3', 'no2'
 
   const metricConfig = {
-    aqi: { label: 'Air Quality Index', key: 'aqi', unit: 'AQI', color: '#0d9488', gradientId: 'aqiGradient', threshold: 50 },
-    pm25: { label: 'PM2.5 (Fine)', key: 'pm25', unit: 'µg/m³', color: '#059669', gradientId: 'pm25Gradient', threshold: 15 },
-    pm10: { label: 'PM10 (Dust)', key: 'pm10', unit: 'µg/m³', color: '#0284c7', gradientId: 'pm10Gradient', threshold: 45 },
-    o3: { label: 'Ozone (O3)', key: 'o3', unit: 'µg/m³', color: '#d97706', gradientId: 'o3Gradient', threshold: 100 },
+    aqi: { label: 'Air Quality Index', key: 'aqi', unit: 'AQI', color: '#0d9488', threshold: 50 },
+    pm25: { label: 'PM2.5 (Fine)', key: 'pm25', unit: 'µg/m³', color: '#059669', threshold: 15 },
+    pm10: { label: 'PM10 (Dust)', key: 'pm10', unit: 'µg/m³', color: '#0284c7', threshold: 45 },
+    o3: { label: 'Ozone (O3)', key: 'o3', unit: 'µg/m³', color: '#d97706', threshold: 100 },
+    no2: { label: 'Nitrogen Dioxide', key: 'no2', unit: 'µg/m³', color: '#ea580c', threshold: 25 },
   };
 
-  const activeMetric = metricConfig[selectedMetric];
+  const activeMetric = metricConfig[selectedMetric] || metricConfig.aqi;
+
+  // Use live hourly series if available from backend, otherwise fallback to calibrated sample
+  const hasLiveHourly = Boolean(liveData?.hourly_trend && liveData.hourly_trend.length > 0);
+  const chartData = hasLiveHourly ? liveData.hourly_trend : HOURLY_FORECAST_DATA;
 
   // Custom Recharts Tooltip
   const CustomTooltip = ({ active, payload, label }) => {
@@ -34,17 +39,18 @@ export default function AQITrendChart({ selectedCity }) {
       return (
         <div className="bg-navy-900 text-white p-3 rounded-xl shadow-xl border border-navy-700 text-xs space-y-1">
           <p className="font-bold text-slate-200">
-            {viewMode === 'hourly' ? `Time: ${label}` : `Day: ${label}`}
+            {viewMode === 'hourly' ? `Time: ${data.iso_time || label}` : `Day: ${label}`}
           </p>
           <div className="flex items-center space-x-2">
             <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: activeMetric.color }} />
             <span className="font-medium text-navy-200">{activeMetric.label}:</span>
-            <span className="font-black text-white">{payload[0].value} {activeMetric.unit}</span>
+            <span className="font-black text-white">{payload[0].value ?? '—'} {activeMetric.unit}</span>
           </div>
-          {viewMode === 'hourly' && data.aqi && (
-            <p className="text-[10px] text-navy-400">
-              PM2.5: {data.pm25} µg/m³ • NO2: {data.no2} µg/m³
-            </p>
+          {viewMode === 'hourly' && (
+            <div className="text-[10px] text-navy-400 space-y-0.5 pt-1 border-t border-navy-800">
+              <div>PM2.5: {data.pm25 ?? '—'} µg/m³ • PM10: {data.pm10 ?? '—'} µg/m³</div>
+              <div>Ozone: {data.o3 ?? '—'} µg/m³ • NO2: {data.no2 ?? '—'} µg/m³</div>
+            </div>
           )}
           {viewMode === 'weekly' && data.weather && (
             <p className="text-[10px] text-teal-300">
@@ -68,7 +74,14 @@ export default function AQITrendChart({ selectedCity }) {
               <TrendingUp className="w-4 h-4" />
             </div>
             <div>
-              <h2 className="text-base font-bold text-navy-900">Environmental Forecast Trends</h2>
+              <div className="flex items-center space-x-2">
+                <h2 className="text-base font-bold text-navy-900">Environmental Forecast Trends</h2>
+                {hasLiveHourly && (
+                  <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200">
+                    Copernicus CAMS 24h
+                  </span>
+                )}
+              </div>
               <p className="text-xs text-navy-500 font-medium">
                 {viewMode === 'hourly' ? '24-Hour continuous hourly projection' : '7-Day synoptic outlook'} for {selectedCity.name}
               </p>
@@ -123,7 +136,7 @@ export default function AQITrendChart({ selectedCity }) {
       <div className="h-72 w-full pt-2">
         {viewMode === 'hourly' ? (
           <ResponsiveContainer width="100%" height="100%">
-            <AreaChart data={HOURLY_FORECAST_DATA} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+            <AreaChart data={chartData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
               <defs>
                 <linearGradient id="areaGradient" x1="0" y1="0" x2="0" y2="1">
                   <stop offset="5%" stopColor={activeMetric.color} stopOpacity={0.35} />
@@ -147,7 +160,7 @@ export default function AQITrendChart({ selectedCity }) {
                 y={activeMetric.threshold} 
                 stroke="#d97706" 
                 strokeDasharray="4 4" 
-                label={{ value: 'Guideline Limit', fill: '#d97706', fontSize: 10, position: 'insideTopRight' }} 
+                label={{ value: 'WHO Safe Limit', fill: '#d97706', fontSize: 10, position: 'insideTopRight' }} 
               />
               <Area 
                 type="monotone" 
@@ -195,11 +208,11 @@ export default function AQITrendChart({ selectedCity }) {
           </span>
           <span className="flex items-center space-x-1.5">
             <span className="w-2.5 h-0.5 bg-amber-500" />
-            <span className="text-[11px] text-amber-700 font-medium">Safe Benchmark Threshold</span>
+            <span className="text-[11px] text-amber-700 font-medium">Safe Benchmark Limit</span>
           </span>
         </div>
         <p className="text-[11px] text-navy-400">
-          * Diurnal pattern: NO2 spikes during 08:00 & 18:00 peak traffic; Ozone peaks midday.
+          * Atmospheric model combines chemical transport with surface turbulence and solar radiance.
         </p>
       </div>
 

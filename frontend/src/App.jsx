@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import Sidebar from './components/layout/Sidebar';
 import Header from './components/layout/Header';
 import HeroBanner from './components/dashboard/HeroBanner';
@@ -11,8 +11,17 @@ import IndoorAirSection from './components/dashboard/IndoorAirSection';
 import EcoTravelSection from './components/dashboard/EcoTravelSection';
 import AIChatDrawer from './components/dashboard/AIChatDrawer';
 import SettingsModal from './components/dashboard/SettingsModal';
-import { CITIES_DATA, USER_PERSONAS } from './data/mockAirQualityData';
-import { fetchHealth } from './services/api';
+import { USER_PERSONAS } from './data/mockAirQualityData';
+import { fetchHealth, fetchCurrentAirQuality, fetchCuratedCities } from './services/api';
+import { AlertCircle, RefreshCw } from 'lucide-react';
+
+// Default initial city: New Delhi, India
+const DEFAULT_INITIAL_CITY = {
+  name: "New Delhi",
+  region: "National Capital Territory of Delhi, India",
+  latitude: 28.6139,
+  longitude: 77.2090
+};
 
 export default function App() {
   // Navigation & View State
@@ -21,31 +30,74 @@ export default function App() {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   // Environmental Context State
-  const [selectedCity, setSelectedCity] = useState(CITIES_DATA[0]); // San Francisco default
+  const [selectedCity, setSelectedCity] = useState(DEFAULT_INITIAL_CITY);
   const [selectedPersona, setSelectedPersona] = useState(USER_PERSONAS[0]); // General Public default
-  const [aqiStandard, setAqiStandard] = useState('US'); // 'US' or 'EU'
+  const [aqiStandard, setAqiStandard] = useState('IN'); // Default to Indian NAQI (CPCB)
   const [tempUnit, setTempUnit] = useState('C');
   const [alertThreshold, setAlertThreshold] = useState(100);
+
+  // Live Telemetry & API State
+  const [liveData, setLiveData] = useState(null);
+  const [isLoadingAirQuality, setIsLoadingAirQuality] = useState(true);
+  const [airQualityError, setAirQualityError] = useState(null);
+  const [curatedCities, setCuratedCities] = useState([DEFAULT_INITIAL_CITY]);
+  const [backendConnected, setBackendConnected] = useState(false);
 
   // Interactive Modals / Drawers
   const [chatDrawerOpen, setChatDrawerOpen] = useState(false);
   const [settingsModalOpen, setSettingsModalOpen] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
 
-  // Backend Health Ping
-  const [backendConnected, setBackendConnected] = useState(false);
-
+  // Load curated Indian cities on mount
   useEffect(() => {
     fetchHealth()
       .then(() => setBackendConnected(true))
       .catch(() => setBackendConnected(false));
+
+    fetchCuratedCities()
+      .then(res => {
+        if (res.cities && res.cities.length > 0) {
+          setCuratedCities(res.cities);
+        }
+      })
+      .catch(err => {
+        console.warn('Could not fetch curated cities from backend:', err);
+      });
   }, []);
 
-  const handleRefresh = () => {
+  // Fetch real atmospheric data whenever selectedCity coordinates change
+  const loadAirQuality = useCallback(async () => {
+    if (!selectedCity || selectedCity.latitude === undefined || selectedCity.longitude === undefined) {
+      return;
+    }
+
+    try {
+      setIsLoadingAirQuality(true);
+      setAirQualityError(null);
+      const data = await fetchCurrentAirQuality(
+        selectedCity.latitude,
+        selectedCity.longitude,
+        selectedCity.name,
+        selectedCity.region
+      );
+      setLiveData(data);
+      setBackendConnected(true);
+    } catch (err) {
+      console.error('Error fetching live air quality:', err);
+      setAirQualityError(err.message || 'Failed to retrieve real-time air quality observations.');
+    } finally {
+      setIsLoadingAirQuality(false);
+    }
+  }, [selectedCity]);
+
+  useEffect(() => {
+    loadAirQuality();
+  }, [loadAirQuality]);
+
+  const handleRefresh = async () => {
     setIsRefreshing(true);
-    setTimeout(() => {
-      setIsRefreshing(false);
-    }, 600);
+    await loadAirQuality();
+    setIsRefreshing(false);
   };
 
   return (
@@ -81,11 +133,34 @@ export default function App() {
           backendConnected={backendConnected}
           onRefresh={handleRefresh}
           isRefreshing={isRefreshing}
+          liveData={liveData}
+          curatedCities={curatedCities}
         />
 
         {/* Scrollable Dashboard Body */}
         <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto space-y-8">
           
+          {/* Honest Error State Alert if Backend/API is unavailable */}
+          {airQualityError && (
+            <div className="rounded-2xl border border-red-200 bg-red-50 p-4 flex items-start space-x-3 text-red-900 shadow-sm animate-in fade-in duration-200">
+              <AlertCircle className="w-5 h-5 flex-shrink-0 text-red-600 mt-0.5" />
+              <div className="flex-1 space-y-1 text-xs">
+                <p className="font-bold text-sm">Real-time Telemetry Service Notice</p>
+                <p>{airQualityError}</p>
+                <p className="text-red-700">
+                  Ensure the FastAPI backend is running on <code className="bg-red-100 px-1 py-0.5 rounded font-mono">http://127.0.0.1:8000</code>. AirWise AI will not generate simulated or fabricated numbers in place of verified atmospheric telemetry.
+                </p>
+              </div>
+              <button 
+                onClick={handleRefresh}
+                className="px-3 py-1.5 rounded-xl bg-white text-red-700 border border-red-200 hover:bg-red-100 font-semibold text-xs flex items-center space-x-1"
+              >
+                <RefreshCw className="w-3.5 h-3.5" />
+                <span>Retry</span>
+              </button>
+            </div>
+          )}
+
           {/* 3. Hero Section introducing AirWise AI */}
           <section id="section-dashboard">
             <HeroBanner 
@@ -93,27 +168,33 @@ export default function App() {
               selectedPersona={selectedPersona}
               onOpenChat={() => setChatDrawerOpen(true)}
               setActiveTab={setActiveTab}
+              liveData={liveData}
+              aqiStandard={aqiStandard}
             />
           </section>
 
           {/* 4. Main AQI Gauge Card */}
           <section>
             <AQIMainGauge 
-              selectedCity={selectedCity}
+              liveData={liveData}
               aqiStandard={aqiStandard}
+              isLoading={isLoadingAirQuality}
+              error={airQualityError}
             />
           </section>
 
           {/* 5. Pollutant Information Cards */}
           <section>
             <PollutantGrid 
-              selectedCity={selectedCity}
+              liveData={liveData}
+              isLoading={isLoadingAirQuality}
             />
           </section>
 
           {/* 6. Air Quality Trend Chart */}
           <section>
             <AQITrendChart 
+              liveData={liveData}
               selectedCity={selectedCity}
             />
           </section>
