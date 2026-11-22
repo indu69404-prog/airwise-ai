@@ -407,7 +407,7 @@ CRITICAL RULES:
 """
 
     try:
-        client = genai.Client(api_key=api_key, http_options={"timeout": 12000})
+        client = genai.Client(api_key=api_key, http_options={"timeout": 30})
         config = types.GenerateContentConfig(
             system_instruction=PLANNER_SYSTEM_INSTRUCTION,
             temperature=0.2,

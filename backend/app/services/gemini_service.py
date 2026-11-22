@@ -323,7 +323,7 @@ async def generate_ai_recommendations(req: AIRecommendationRequest) -> AIRecomme
     # Call Google GenAI SDK
     prompt = _build_prompt_payload(req)
     try:
-        client = genai.Client(api_key=api_key, http_options={"timeout": 10000})
+        client = genai.Client(api_key=api_key, http_options={"timeout": 30})
         config = types.GenerateContentConfig(
             system_instruction=SYSTEM_INSTRUCTION,
             temperature=0.2,
@@ -536,7 +536,7 @@ async def chat_with_gemini(req: AIChatRequest) -> AIChatResponse:
         )
 
     try:
-        client = genai.Client(api_key=api_key, http_options={"timeout": 10000})
+        client = genai.Client(api_key=api_key, http_options={"timeout": 30})
         config = types.GenerateContentConfig(
             system_instruction=SYSTEM_INSTRUCTION,
             temperature=0.3

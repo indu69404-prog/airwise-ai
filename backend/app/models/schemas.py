@@ -290,3 +290,154 @@ class SmartPlannerResponse(BaseModel):
     model_used: str
     is_ai_generated: bool
 
+
+# ==========================================
+# Indoor Air Quality Assistant Schemas
+# ==========================================
+
+class IndoorAnalysisRequest(BaseModel):
+    city: str
+    air_quality: MeasuredAirQualityContext
+    room_type: str = Field(default="living", description="living, bedroom, kitchen, office, nursery")
+    room_area_sqm: float = Field(default=25.0, description="Floor area in square meters")
+    ceiling_height_m: float = Field(default=2.5, description="Ceiling height in meters")
+    current_window_status: str = Field(default="closed", description="closed, cracked, wide_open")
+    has_air_purifier: bool = Field(default=False)
+    purifier_type: str = Field(default="none", description="none, basic_hepa, hepa_carbon, diy_box")
+    cooking_source: str = Field(default="gas_stove", description="gas_stove, electric_induction, electric_coil, none")
+    indoor_sources: List[str] = Field(
+        default=["gas_stove", "cleaning_chemicals", "carpeting_dust"],
+        description="Active indoor pollution sources"
+    )
+    persona_id: Optional[str] = "general"
+    custom_concern: Optional[str] = None
+
+
+class VentilationDecision(BaseModel):
+    recommendation: str
+    status_level: str
+    badge_color: str
+    action_summary: str
+    outdoor_dependency_explanation: str
+    optimal_ventilation_window: str
+    worst_ventilation_window: str
+    co2_management_advice: str
+
+
+class IndoorPollutionSourceAssessment(BaseModel):
+    source_name: str
+    pollutants_released: str
+    risk_level: str
+    impact_description: str
+    mitigation_action: str
+
+
+class CookingCleaningHygiene(BaseModel):
+    cooking_practices: List[str]
+    cleaning_practices: List[str]
+    products_to_avoid: List[str]
+    safe_alternatives: List[str]
+
+
+class FiltrationGuidance(BaseModel):
+    recommended_ach: int
+    recommended_cadr_m3h: int
+    recommended_cadr_cfm: int
+    filter_technology_recommendation: str
+    placement_and_maintenance: List[str]
+    ozone_ionizer_warning: str
+
+
+class DustReductionProtocol(BaseModel):
+    dusting_technique: str
+    vacuuming_advice: str
+    bedding_and_textiles: str
+    humidity_sweet_spot: str
+    action_checklist: List[str]
+
+
+class LowCostImprovement(BaseModel):
+    title: str
+    cost_tier: str
+    estimated_impact: str
+    action_steps: str
+    category: str
+
+
+class IndoorAnalysisResponse(BaseModel):
+    city: str
+    room_type: str
+    outdoor_aqi: Optional[int] = None
+    outdoor_category: str
+    prominent_pollutant: str
+    overall_indoor_status: str
+    ventilation_decision: VentilationDecision
+    pollution_sources: List[IndoorPollutionSourceAssessment]
+    cooking_cleaning: CookingCleaningHygiene
+    filtration: FiltrationGuidance
+    dust_reduction: DustReductionProtocol
+    low_cost_improvements: List[LowCostImprovement]
+    scientific_summary: str
+    medical_disclaimer: str
+    model_used: str
+    is_ai_generated: bool
+
+
+# ==========================================
+# Green Mobility Advisor Schemas
+# ==========================================
+
+class GreenMobilityRequest(BaseModel):
+    city: str
+    air_quality: MeasuredAirQualityContext
+    commute_distance_km: float = Field(default=8.0, description="Commute distance in km")
+    travel_time_slot: str = Field(default="morning_rush", description="morning_rush, midday, evening_rush, night")
+    route_type: str = Field(default="moderate_urban", description="busy_arterial, moderate_urban, dedicated_greenway")
+    user_sensitivity: Optional[str] = Field(default="general", description="general, asthmatic, elderly, children, athlete")
+    current_mode_used: Optional[str] = "solo_petrol_car"
+
+
+class MobilityModeComparison(BaseModel):
+    mode_id: str
+    mode_name: str
+    category: str
+    icon: str
+    travel_time_minutes: int
+    carbon_emissions_kg: float
+    co2_savings_vs_car_kg: float
+    co2_savings_pct: str
+    personal_exposure_level: str
+    exposure_score: int
+    exposure_color: str
+    suitability_verdict: str
+    exposure_rationale: str
+    protective_action: str
+
+
+class ActiveTravelAdvisory(BaseModel):
+    walking_recommended: bool
+    cycling_recommended: bool
+    active_travel_verdict: str
+    inhalation_rate_factor: str
+    safe_corridor_conditions: str
+    best_active_window: str
+
+
+class GreenMobilityResponse(BaseModel):
+    city: str
+    outdoor_aqi: Optional[int] = None
+    outdoor_category: str
+    prominent_pollutant: str
+    commute_distance_km: float
+    travel_time_slot: str
+    route_type: str
+    modes_comparison: List[MobilityModeComparison]
+    active_travel_advisory: ActiveTravelAdvisory
+    exposure_vs_emission_paradox_explanation: str
+    public_transit_guidance: List[str]
+    carpooling_optimization_tips: List[str]
+    cleanest_travel_summary: str
+    medical_disclaimer: str
+    model_used: str
+    is_ai_generated: bool
+

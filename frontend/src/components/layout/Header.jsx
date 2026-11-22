@@ -73,7 +73,7 @@ export default function Header({
     return () => clearTimeout(timer);
   }, [searchQuery]);
 
-  // Close dropdowns on click outside
+  // Close dropdowns on click outside or Escape key
   useEffect(() => {
     function handleClickOutside(event) {
       if (cityRef.current && !cityRef.current.contains(event.target)) {
@@ -83,8 +83,18 @@ export default function Header({
         setPersonaDropdownOpen(false);
       }
     }
+    function handleKeyDown(event) {
+      if (event.key === 'Escape') {
+        setCityDropdownOpen(false);
+        setPersonaDropdownOpen(false);
+      }
+    }
     document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      window.removeEventListener('keydown', handleKeyDown);
+    };
   }, []);
 
   const getPersonaIcon = (iconName) => {
@@ -116,6 +126,9 @@ export default function Header({
         <div className="relative" ref={cityRef}>
           <button
             onClick={() => setCityDropdownOpen(!cityDropdownOpen)}
+            aria-haspopup="listbox"
+            aria-expanded={cityDropdownOpen}
+            aria-label="Select city"
             className="flex items-center space-x-2 px-3 py-1.5 rounded-xl border border-slate-200 bg-slatebg-50 hover:bg-white hover:border-slate-300 transition-all text-left shadow-sm group"
           >
             <MapPin className="w-4 h-4 text-brand-teal flex-shrink-0 group-hover:scale-110 transition-transform" />
@@ -142,6 +155,7 @@ export default function Header({
                   placeholder="Search Indian or world city..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
+                  aria-label="Search Indian or world city"
                   className="w-full pl-8 pr-8 py-2 rounded-xl bg-slatebg-50 border border-slate-200 text-xs text-navy-900 focus:outline-none focus:ring-1 focus:ring-brand-teal focus:border-brand-teal"
                   autoFocus
                 />
@@ -273,6 +287,9 @@ export default function Header({
         <div className="relative" ref={personaRef}>
           <button
             onClick={() => setPersonaDropdownOpen(!personaDropdownOpen)}
+            aria-haspopup="listbox"
+            aria-expanded={personaDropdownOpen}
+            aria-label="Select health persona profile"
             className="flex items-center space-x-2 px-3 py-1.5 rounded-xl border border-slate-200 bg-slatebg-50 hover:bg-white transition-all text-xs font-semibold text-navy-800 shadow-sm"
             title="Select health persona profile"
           >

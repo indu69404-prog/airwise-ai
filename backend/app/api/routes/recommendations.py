@@ -49,19 +49,13 @@ async def chat_assistant(req: AIChatRequest):
 async def get_ai_status():
     """
     Check Google Gemini configuration and model status.
-    Credentials remain strictly on the backend.
+    Credentials remain strictly on the backend and are never returned.
     """
     has_key = bool(settings.GEMINI_API_KEY.strip())
-    masked_key = ""
-    if has_key:
-        key = settings.GEMINI_API_KEY.strip()
-        masked_key = f"{key[:4]}...{key[-4:]}" if len(key) > 8 else "***"
-
     return {
         "gemini_configured": has_key,
-        "masked_key": masked_key,
         "model": settings.GEMINI_MODEL,
-        "sdk": "google-genai v3.5.0",
+        "sdk": "google-genai",
         "structured_output": True,
         "caching_enabled": True
     }

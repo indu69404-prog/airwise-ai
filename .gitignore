@@ -1,13 +1,44 @@
-# Python
+# ==============================================================================
+# AirWise AI - Git Ignore Configuration
+# Hack2skill PromptWars Virtual Challenge 06 Submission
+# Ensures repository size remains strictly under 10 MB and protects all secrets.
+# ==============================================================================
+
+# ------------------------------------------------------------------------------
+# 1. Environment Variables & Secrets (CRITICAL: Never commit credentials)
+# ------------------------------------------------------------------------------
+.env
+.env.*
+!.env.example
+*.env
+backend/.env
+backend/.env.*
+!backend/.env.example
+frontend/.env
+frontend/.env.*
+!frontend/.env.example
+
+# ------------------------------------------------------------------------------
+# 2. Python Virtual Environments & Packages
+# ------------------------------------------------------------------------------
+venv/
+.venv/
+env/
+ENV/
+env.bak/
+venv.bak/
+backend/venv/
+backend/.venv/
+backend/env/
+
+# ------------------------------------------------------------------------------
+# 3. Python Cache & Intermediate Files
+# ------------------------------------------------------------------------------
 __pycache__/
 *.py[cod]
 *$py.class
 *.so
 .Python
-env/
-venv/
-.venv/
-ENV/
 build/
 develop-eggs/
 dist/
@@ -23,33 +54,53 @@ wheels/
 *.egg-info/
 .installed.cfg
 *.egg
+.pytest_cache/
+.coverage
+htmlcov/
+.mypy_cache/
 
-# Node / Frontend
+# ------------------------------------------------------------------------------
+# 4. Node.js & Frontend Dependencies
+# ------------------------------------------------------------------------------
 node_modules/
 frontend/node_modules/
+.pnp
+.pnp.js
+
+# ------------------------------------------------------------------------------
+# 5. Build Outputs & Compilations
+# ------------------------------------------------------------------------------
+dist/
+frontend/dist/
+frontend/dist-ssr/
+.vite/
+frontend/.vite/
+out/
+
+# ------------------------------------------------------------------------------
+# 6. Logs & Debug Artifacts
+# ------------------------------------------------------------------------------
+logs/
+*.log
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
-frontend/dist/
-frontend/dist-ssr/
-*.local
 
-# Environment variables & secrets
-.env
-.env.*
-!.env.example
-backend/.env
-frontend/.env
-
-# Editor & OS files
+# ------------------------------------------------------------------------------
+# 7. OS & Editor Metadata
+# ------------------------------------------------------------------------------
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
 .vscode/
 .idea/
 *.swp
 *.swo
-.DS_Store
-Thumbs.db
-
-# Logs
-logs/
-*.log
+*~
+*.bak
+*.tmp

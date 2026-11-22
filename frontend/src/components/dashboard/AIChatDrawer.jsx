@@ -18,6 +18,7 @@ import {
   Info
 } from 'lucide-react';
 import { sendAIChatMessage } from '../../services/api';
+import AnimatedAIOrb from './AnimatedAIOrb';
 
 // Categorized suggested questions covering the 7 core domains
 const CATEGORIZED_SUGGESTIONS = [
@@ -118,7 +119,14 @@ How can I help you safely schedule outdoor exercise, choose clean transit, or op
       scrollToBottom();
       setTimeout(() => inputRef.current?.focus(), 150);
     }
-  }, [messages, isOpen]);
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape' && isOpen) {
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [messages, isOpen, onClose]);
 
   // Handle Clear Chat
   const handleClearChat = () => {
@@ -223,18 +231,21 @@ How can I help you safely schedule outdoor exercise, choose clean transit, or op
       />
 
       {/* Drawer Container */}
-      <div className="relative w-full max-w-xl bg-white h-full shadow-2xl flex flex-col z-10 animate-in slide-in-from-right duration-250">
+      <div 
+        className="relative w-full max-w-xl bg-white h-full shadow-2xl flex flex-col z-10 animate-in slide-in-from-right duration-250"
+        role="dialog" 
+        aria-modal="true" 
+        aria-labelledby="chat-drawer-title"
+      >
         
         {/* 1. Header */}
         <div className="px-5 py-4 border-b border-slate-200 bg-gradient-to-r from-navy-900 via-navy-850 to-navy-900 text-white flex flex-col gap-2">
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-3">
-              <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-brand-teal to-brand-emerald flex items-center justify-center text-white shadow-md">
-                <Bot className="w-5 h-5" />
-              </div>
+              <AnimatedAIOrb state={isTyping ? 'thinking' : 'idle'} size="sm" />
               <div>
                 <div className="flex items-center space-x-2">
-                  <h3 className="font-bold text-sm tracking-tight text-white">AirWise Assistant</h3>
+                  <h3 id="chat-drawer-title" className="font-bold text-sm tracking-tight text-white">AirWise Assistant</h3>
                   <span className="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full bg-brand-teal/20 text-teal-300 border border-teal-500/30 font-semibold flex items-center gap-1">
                     <Sparkles className="w-2.5 h-2.5" />
                     Gemini AI

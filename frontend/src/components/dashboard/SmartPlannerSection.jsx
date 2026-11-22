@@ -27,7 +27,7 @@ const PRESET_PROFILES = [
     name: 'Morning Runner & Office Commuter',
     icon: '🏃‍♂️',
     prefs: {
-      preferred_activities: ['Outdoor Running / Walking', 'Window Airing', 'Commute'],
+      preferred_activities: ['Running', 'Window Airing', 'Commuting'],
       exercise_intensity: 'Vigorous',
       preferred_exercise_time: 'Early Morning',
       work_mode: 'In-Office',
@@ -43,7 +43,7 @@ const PRESET_PROFILES = [
     name: 'Evening Cyclist & Student',
     icon: '🚴‍♀️',
     prefs: {
-      preferred_activities: ['Cycling', 'Outdoor Sports', 'Commute'],
+      preferred_activities: ['Cycling', 'Outdoor exercise', 'Commuting'],
       exercise_intensity: 'Moderate',
       preferred_exercise_time: 'Evening',
       work_mode: 'Student / School',
@@ -59,7 +59,7 @@ const PRESET_PROFILES = [
     name: 'Remote Worker (Asthmatic / Sensitive)',
     icon: '🏡',
     prefs: {
-      preferred_activities: ['Yoga / Flexibility', 'Window Airing', 'Walking / Errands'],
+      preferred_activities: ['Indoor activities', 'Window Airing', 'Walking'],
       exercise_intensity: 'Light',
       preferred_exercise_time: 'Midday',
       work_mode: 'Remote / Work From Home',
@@ -75,7 +75,7 @@ const PRESET_PROFILES = [
     name: 'Busy Parent & Hybrid Worker',
     icon: '👨‍👩‍👧',
     prefs: {
-      preferred_activities: ['Walking / Stroller', 'Window Airing', 'Grocery / Errands'],
+      preferred_activities: ['Walking', 'Window Airing', 'Indoor activities'],
       exercise_intensity: 'Moderate',
       preferred_exercise_time: 'Early Morning',
       work_mode: 'Hybrid',
@@ -104,13 +104,14 @@ export default function SmartPlannerSection({
 
   // Available activity choices for multi-select
   const ACTIVITY_OPTIONS = [
-    'Outdoor Running / Walking',
+    'Walking',
+    'Running',
+    'Commuting',
+    'Outdoor exercise',
+    'Indoor activities',
     'Cycling',
     'Window Airing',
-    'Yoga / Flexibility',
-    'Grocery / Errands',
-    'Outdoor Sports',
-    'Gym Workout'
+    'Yoga / Flexibility'
   ];
 
   const currentAQI = liveData?.standards?.indian_naqi?.value ?? liveData?.standards?.us_aqi?.value ?? 85;

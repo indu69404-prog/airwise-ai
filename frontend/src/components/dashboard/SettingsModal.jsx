@@ -21,14 +21,25 @@ export default function SettingsModal({
   alertThreshold,
   setAlertThreshold
 }) {
+  React.useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape' && isOpen) {
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="settings-modal-title">
       {/* Backdrop */}
       <div 
         className="fixed inset-0 bg-navy-950/50 backdrop-blur-sm transition-opacity"
         onClick={onClose}
+        aria-hidden="true"
       />
 
       {/* Modal Dialog */}
@@ -41,7 +52,7 @@ export default function SettingsModal({
               <Settings className="w-4 h-4" />
             </div>
             <div>
-              <h3 className="font-bold text-sm text-navy-900">Application Preferences</h3>
+              <h3 id="settings-modal-title" className="font-bold text-sm text-navy-900">Application Preferences</h3>
               <p className="text-[11px] text-navy-500">Environmental standards & display configuration</p>
             </div>
           </div>
@@ -49,6 +60,7 @@ export default function SettingsModal({
           <button 
             onClick={onClose}
             className="p-1.5 rounded-lg text-navy-400 hover:text-navy-700 hover:bg-slate-100 transition-colors"
+            aria-label="Close preferences"
           >
             <X className="w-4 h-4" />
           </button>
