@@ -90,8 +90,7 @@ export default function Navbar({
 
   const navItems = [
     { id: 'overview', label: 'Today', icon: Wind },
-    { id: 'plan', label: 'My Plan', icon: CalendarClock },
-    { id: 'assistant', label: 'Ask AirWise', icon: Bot }
+    { id: 'plan', label: 'My Plan', icon: CalendarClock }
   ];
 
   return (

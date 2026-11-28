@@ -1,7 +1,10 @@
 import os
+from pathlib import Path
 from pydantic_settings import BaseSettings
 from typing import List
 
+BACKEND_DIR = Path(__file__).resolve().parent.parent.parent
+ROOT_DIR = BACKEND_DIR.parent
 
 class Settings(BaseSettings):
     PROJECT_NAME: str = "AirWise AI Backend"
@@ -22,7 +25,11 @@ class Settings(BaseSettings):
     GEMINI_MODEL: str = "gemini-2.5-flash"
     
     class Config:
-        env_file = ".env"
+        env_file = [
+            str(BACKEND_DIR / ".env"),
+            str(ROOT_DIR / ".env"),
+            ".env"
+        ]
         extra = "ignore"
 
 

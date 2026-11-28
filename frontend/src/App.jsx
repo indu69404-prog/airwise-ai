@@ -71,6 +71,23 @@ export default function App() {
       });
   }, []);
 
+  // Automatic reconnection poll when backend is disconnected
+  useEffect(() => {
+    if (backendConnected) return;
+
+    const timer = setInterval(() => {
+      fetchHealth()
+        .then(() => {
+          setBackendConnected(true);
+          setAirQualityError(null);
+          loadAirQuality();
+        })
+        .catch(() => {});
+    }, 4000);
+
+    return () => clearInterval(timer);
+  }, [backendConnected, loadAirQuality]);
+
   // Fetch real atmospheric data whenever selectedCity coordinates change
   const loadAirQuality = useCallback(async () => {
     if (!selectedCity || selectedCity.latitude === undefined || selectedCity.longitude === undefined) {
@@ -135,22 +152,33 @@ export default function App() {
       {/* 2. Main Landmark Content */}
       <main id="main-content" tabIndex={-1} className="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 lg:p-8 space-y-8 focus:outline-none">
         
-        {/* Real-time Telemetry Service Notice (Shown only if API is unavailable) */}
+        {/* Real-time Telemetry Service Notice */}
         {airQualityError && (
-          <div className="rounded-2xl border border-red-200 bg-red-50 p-4 flex items-start space-x-3 text-red-900 shadow-sm animate-in fade-in duration-200">
-            <AlertCircle className="w-5 h-5 flex-shrink-0 text-red-600 mt-0.5" />
+          <div className="rounded-2xl border border-amber-200/90 bg-amber-50/90 p-4 flex items-start space-x-3 text-amber-950 shadow-sm animate-in fade-in duration-200">
+            <AlertCircle className="w-5 h-5 flex-shrink-0 text-amber-600 mt-0.5" />
             <div className="flex-1 space-y-1 text-xs">
-              <p className="font-bold text-sm">Real-time Telemetry Service Notice</p>
-              <p>{airQualityError}</p>
-              <p className="text-red-700">
-                Ensure the FastAPI backend is running on <code className="bg-red-100 px-1 py-0.5 rounded font-mono">http://127.0.0.1:8000</code>. AirWise AI adheres strictly to data honesty and never fabricates simulated air quality figures.
+              <div className="flex items-center space-x-2">
+                <span className="font-bold text-sm text-amber-900">
+                  {!backendConnected ? 'Backend Server Standby' : 'Telemetry Service Notice'}
+                </span>
+                {!backendConnected && (
+                  <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 border border-amber-200">
+                    <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse mr-1" />
+                    Auto-reconnecting
+                  </span>
+                )}
+              </div>
+              <p className="text-amber-800 leading-relaxed">
+                {!backendConnected 
+                  ? 'The local FastAPI server is not responding at http://127.0.0.1:8000. In PowerShell, run: python run.py (or py run.py). Once started, this page connects automatically.'
+                  : airQualityError}
               </p>
             </div>
             <button 
               onClick={handleRefresh}
-              className="px-3 py-1.5 rounded-xl bg-white text-red-700 border border-red-200 hover:bg-red-100 font-semibold text-xs flex items-center space-x-1"
+              className="px-3 py-1.5 rounded-xl bg-white text-amber-800 border border-amber-300 hover:bg-amber-100 font-semibold text-xs flex items-center space-x-1 shadow-2xs transition-colors"
             >
-              <RefreshCw className="w-3.5 h-3.5" />
+              <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin' : ''}`} />
               <span>Retry</span>
             </button>
           </div>
@@ -218,7 +246,7 @@ export default function App() {
               </button>
 
               <button
-                onClick={() => setActiveTab('assistant')}
+                onClick={() => setChatDrawerOpen(true)}
                 className="p-5 rounded-2xl bg-white border border-slate-200/90 shadow-card hover:shadow-card-hover transition-all text-left group flex flex-col justify-between"
               >
                 <div className="space-y-2">
@@ -226,14 +254,14 @@ export default function App() {
                     <Bot className="w-4 h-4" />
                   </div>
                   <h3 className="font-bold text-sm text-navy-900 group-hover:text-teal-700 transition-colors">
-                    Ask AirWise Copilot
+                    Ask AirWise AI
                   </h3>
                   <p className="text-xs text-slate-500 leading-relaxed">
-                    Full conversational guidance with animated AI visual feedback, CADR sizing, and health suggestions.
+                    Conversational guidance on workouts, weather, air purifiers, and eco-friendly commuting.
                   </p>
                 </div>
                 <div className="pt-4 flex items-center text-xs font-bold text-teal-600">
-                  <span>Open copilot assistant</span>
+                  <span>Chat with AI assistant</span>
                   <ArrowRight className="w-3.5 h-3.5 ml-1 group-hover:translate-x-1 transition-transform" />
                 </div>
               </button>

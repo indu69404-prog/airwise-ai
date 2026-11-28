@@ -489,7 +489,7 @@ How can I help you safely schedule outdoor exercise, choose clean transit, or op
               type="text"
               value={inputValue}
               onChange={(e) => setInputValue(e.target.value)}
-              placeholder={`Ask about jogging, masks, CADR purifiers, or metro savings in ${selectedCity.name}...`}
+              placeholder="Ask about workouts, weather, masks, purifiers, or any city (e.g. Vellore)..."
               disabled={isTyping}
               className="flex-1 px-4 py-2.5 rounded-xl border border-slate-200 text-xs text-navy-900 focus:outline-none focus:ring-2 focus:ring-brand-teal/30 focus:border-brand-teal bg-slatebg-50 disabled:bg-slate-100"
             />
