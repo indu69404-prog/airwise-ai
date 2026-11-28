@@ -18,11 +18,21 @@ DEFAULT_INDIAN_CITIES = [
     {"name": "Bengaluru", "region": "Karnataka, India", "latitude": 12.9716, "longitude": 77.5946},
     {"name": "Kolkata", "region": "West Bengal, India", "latitude": 22.5726, "longitude": 88.3639},
     {"name": "Chennai", "region": "Tamil Nadu, India", "latitude": 13.0827, "longitude": 80.2707},
+    {"name": "Vellore", "region": "Tamil Nadu, India", "latitude": 12.9165, "longitude": 79.1325},
     {"name": "Hyderabad", "region": "Telangana, India", "latitude": 17.3850, "longitude": 78.4867},
     {"name": "Ahmedabad", "region": "Gujarat, India", "latitude": 23.0225, "longitude": 72.5714},
     {"name": "Pune", "region": "Maharashtra, India", "latitude": 18.5204, "longitude": 73.8567},
+    {"name": "Coimbatore", "region": "Tamil Nadu, India", "latitude": 11.0168, "longitude": 76.9558},
     {"name": "Jaipur", "region": "Rajasthan, India", "latitude": 26.9124, "longitude": 75.7873},
-    {"name": "Lucknow", "region": "Uttar Pradesh, India", "latitude": 26.8467, "longitude": 80.9462}
+    {"name": "Lucknow", "region": "Uttar Pradesh, India", "latitude": 26.8467, "longitude": 80.9462},
+    {"name": "Chandigarh", "region": "Chandigarh, India", "latitude": 30.7333, "longitude": 76.7794},
+    {"name": "Kochi", "region": "Kerala, India", "latitude": 9.9312, "longitude": 76.2673},
+    {"name": "Surat", "region": "Gujarat, India", "latitude": 21.1702, "longitude": 72.8311},
+    {"name": "Visakhapatnam", "region": "Andhra Pradesh, India", "latitude": 17.6868, "longitude": 83.2185},
+    {"name": "Indore", "region": "Madhya Pradesh, India", "latitude": 22.7196, "longitude": 75.8577},
+    {"name": "Bhopal", "region": "Madhya Pradesh, India", "latitude": 23.2599, "longitude": 77.4126},
+    {"name": "Patna", "region": "Bihar, India", "latitude": 25.5941, "longitude": 85.1376},
+    {"name": "Madurai", "region": "Tamil Nadu, India", "latitude": 9.9252, "longitude": 78.1198}
 ]
 
 

@@ -172,7 +172,7 @@ export default function Navbar({
                     <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
                     <input
                       type="text"
-                      placeholder="Search city (e.g., Delhi, Mumbai)..."
+                      placeholder="Search any city worldwide (e.g. Vellore, London)..."
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
                       className="w-full pl-8 pr-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-xs text-navy-900 placeholder:text-slate-400 focus:outline-none focus:border-teal-500"
@@ -181,6 +181,14 @@ export default function Navbar({
                 </div>
 
                 <div className="max-h-64 overflow-y-auto p-1 text-xs">
+                  {isSearching && (
+                    <div className="px-3 py-2 text-xs text-slate-400 animate-pulse">Searching global stations...</div>
+                  )}
+
+                  {!isSearching && searchQuery.trim().length >= 2 && searchResults.length === 0 && (
+                    <div className="px-3 py-2 text-xs text-slate-500">No cities found. Try another spelling or city.</div>
+                  )}
+
                   {searchResults.length > 0 ? (
                     searchResults.map((c) => (
                       <button
@@ -200,24 +208,29 @@ export default function Navbar({
                       </button>
                     ))
                   ) : (
-                    curatedCities.map((c) => (
-                      <button
-                        key={c.name}
-                        onClick={() => {
-                          setSelectedCity(c);
-                          setCityDropdownOpen(false);
-                        }}
-                        className={`w-full text-left px-3 py-2 rounded-lg flex items-center justify-between ${
-                          selectedCity.name === c.name ? 'bg-teal-50 text-teal-900 font-semibold' : 'hover:bg-slate-50 text-navy-800'
-                        }`}
-                      >
-                        <div className="truncate">
-                          <span className="block truncate">{c.name}</span>
-                          <span className="text-xs text-slate-400 block truncate">{c.region}</span>
-                        </div>
-                        {selectedCity.name === c.name && <Check className="w-3.5 h-3.5 text-teal-600" />}
-                      </button>
-                    ))
+                    <div>
+                      <div className="px-3 py-1 text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                        Quick-Select Cities (or type any city above)
+                      </div>
+                      {curatedCities.map((c) => (
+                        <button
+                          key={c.name}
+                          onClick={() => {
+                            setSelectedCity(c);
+                            setCityDropdownOpen(false);
+                          }}
+                          className={`w-full text-left px-3 py-2 rounded-lg flex items-center justify-between ${
+                            selectedCity.name === c.name ? 'bg-teal-50 text-teal-900 font-semibold' : 'hover:bg-slate-50 text-navy-800'
+                          }`}
+                        >
+                          <div className="truncate">
+                            <span className="block truncate">{c.name}</span>
+                            <span className="text-xs text-slate-400 block truncate">{c.region}</span>
+                          </div>
+                          {selectedCity.name === c.name && <Check className="w-3.5 h-3.5 text-teal-600" />}
+                        </button>
+                      ))}
+                    </div>
                   )}
                 </div>
               </div>

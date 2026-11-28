@@ -18,7 +18,7 @@ CACHE_TTL_SECONDS = 900  # 15 minutes TTL
 
 OPEN_METEO_GEO_URL = "https://geocoding-api.open-meteo.com/v1/search"
 OPEN_METEO_AQ_URL = "https://air-quality-api.open-meteo.com/v1/air-quality"
-REQUEST_TIMEOUT = 10.0  # seconds
+REQUEST_TIMEOUT = 20.0  # seconds with automatic retry resilience
 
 
 def _get_from_cache(key: str) -> Optional[Any]:
@@ -258,17 +258,27 @@ async def get_current_air_quality(
         "timezone": "auto"
     }
 
-    async with httpx.AsyncClient(timeout=REQUEST_TIMEOUT) as client:
+    data = None
+    last_err = None
+    for attempt in range(2):
         try:
-            response = await client.get(OPEN_METEO_AQ_URL, params=params)
-            response.raise_for_status()
-            data = response.json()
+            async with httpx.AsyncClient(timeout=REQUEST_TIMEOUT) as client:
+                response = await client.get(OPEN_METEO_AQ_URL, params=params)
+                response.raise_for_status()
+                data = response.json()
+                break
         except httpx.TimeoutException:
-            raise TimeoutError("Air quality provider request timed out. Please try again.")
+            last_err = TimeoutError("Air quality provider request timed out. Please try again.")
+            if attempt == 1:
+                raise last_err
         except httpx.HTTPStatusError as e:
-            raise RuntimeError(f"Air quality provider error: HTTP {e.response.status_code}")
+            last_err = RuntimeError(f"Air quality provider error: HTTP {e.response.status_code}")
+            if attempt == 1:
+                raise last_err
         except httpx.RequestError as e:
-            raise RuntimeError(f"Connection failure to air quality provider: {str(e)}")
+            last_err = RuntimeError(f"Connection failure to air quality provider: {str(e)}")
+            if attempt == 1:
+                raise last_err
 
     current = data.get("current")
     current_units = data.get("current_units", {})
