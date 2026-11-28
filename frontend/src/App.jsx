@@ -251,8 +251,8 @@ export default function App() {
                 className="p-5 rounded-2xl bg-white border border-slate-200/90 shadow-card hover:shadow-card-hover transition-all text-left group flex flex-col justify-between"
               >
                 <div className="space-y-2">
-                  <div className="w-9 h-9 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center group-hover:scale-105 transition-transform">
-                    <Bot className="w-4 h-4" />
+                  <div className="w-9 h-9 rounded-xl bg-teal-50 flex items-center justify-center p-1.5 group-hover:scale-105 transition-transform">
+                    <img src="/ai-robot-avatar.png" alt="AI" className="w-6 h-6 object-contain" />
                   </div>
                   <h3 className="font-bold text-sm text-navy-900 group-hover:text-teal-700 transition-colors">
                     Ask AirWise AI
@@ -301,6 +301,7 @@ export default function App() {
       <footer className="border-t border-slate-200/80 bg-white py-6 mt-12 text-center text-xs text-slate-500">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3">
           <div className="flex items-center space-x-2">
+            <img src="/airwise-logo.png" alt="AirWise Logo" className="w-6 h-6 object-contain" />
             <span className="font-bold text-navy-900">AirWise AI</span>
             <span className="text-slate-300">•</span>
             <span>PromptWars Virtual Challenge 06</span>
@@ -318,8 +319,8 @@ export default function App() {
           className="flex items-center space-x-2.5 bg-gradient-to-r from-navy-900 via-navy-800 to-navy-900 hover:from-navy-800 hover:to-navy-700 text-white px-4 py-3 rounded-full shadow-xl hover:shadow-2xl border border-slate-700/60 transition-all duration-200 group transform hover:-translate-y-0.5 active:translate-y-0"
           aria-label="Open AirWise Assistant"
         >
-          <div className="w-6 h-6 rounded-full bg-gradient-to-tr from-teal-500 to-teal-700 flex items-center justify-center text-white relative shadow-xs">
-            <Bot className="w-3.5 h-3.5" />
+          <div className="w-7 h-7 rounded-full bg-teal-950 border border-teal-400/50 flex items-center justify-center p-0.5 relative shadow-xs">
+            <img src="/ai-robot-avatar.png" alt="Ask AI" className="w-5 h-5 object-contain" />
             <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-teal-400 animate-ping" />
           </div>
           <span className="text-xs font-semibold tracking-tight">Ask AirWise AI</span>

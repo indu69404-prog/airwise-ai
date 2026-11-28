@@ -225,10 +225,10 @@ How can I help you safely schedule outdoor exercise, choose clean transit, or op
                 className={`w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0 text-white shadow-xs ${
                   isUser 
                     ? 'bg-navy-900' 
-                    : 'bg-gradient-to-tr from-teal-500 to-teal-700'
+                    : 'bg-teal-950 border border-teal-500/40 p-0.5'
                 }`}
               >
-                {isUser ? <User className="w-4 h-4" /> : <Bot className="w-4 h-4" />}
+                {isUser ? <User className="w-4 h-4" /> : <img src="/ai-robot-avatar.png" alt="AirWise AI" className="w-5 h-5 object-contain" />}
               </div>
 
               {/* Message Bubble */}
@@ -291,8 +291,8 @@ How can I help you safely schedule outdoor exercise, choose clean transit, or op
         {/* Loading / Thinking State */}
         {isTyping && (
           <div className="flex items-start gap-3">
-            <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-teal-500 to-teal-700 flex items-center justify-center text-white flex-shrink-0 shadow-xs">
-              <Bot className="w-4 h-4" />
+            <div className="w-8 h-8 rounded-xl bg-teal-950 border border-teal-500/40 p-0.5 flex items-center justify-center flex-shrink-0 shadow-xs">
+              <img src="/ai-robot-avatar.png" alt="AirWise AI" className="w-5 h-5 object-contain" />
             </div>
             <div className="bg-white border border-slate-200/80 rounded-2xl rounded-tl-none p-4 shadow-xs flex items-center space-x-3">
               <div className="flex space-x-1.5">

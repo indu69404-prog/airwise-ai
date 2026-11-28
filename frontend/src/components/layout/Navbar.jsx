@@ -103,8 +103,8 @@ export default function Navbar({
             onClick={() => setActiveTab('overview')} 
             className="flex items-center space-x-2.5 text-left group"
           >
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-teal-500 to-teal-700 flex items-center justify-center text-white shadow-sm shadow-teal-500/25 group-hover:scale-105 transition-transform">
-              <Wind className="w-5 h-5 stroke-[2.2]" />
+            <div className="w-9 h-9 rounded-xl bg-white border border-slate-200/90 shadow-2xs flex items-center justify-center p-1 group-hover:scale-105 transition-transform">
+              <img src="/airwise-logo.png" alt="AirWise Logo" className="w-8 h-8 object-contain" />
             </div>
             <div>
               <div className="flex items-center space-x-1.5 leading-none">
@@ -324,7 +324,7 @@ export default function Navbar({
             className="flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-teal-500 to-teal-600 hover:from-teal-400 hover:to-teal-500 text-white font-bold text-xs shadow-sm shadow-teal-500/25 transition-transform active:scale-95"
             aria-label="Ask AirWise AI"
           >
-            <Sparkles className="w-3 h-3 text-mint-200" />
+            <img src="/ai-robot-avatar.png" alt="AI" className="w-4 h-4 object-contain" />
             <span className="hidden sm:inline">Ask AI</span>
           </button>
 

@@ -26,8 +26,8 @@ export default function BottomNav({ activeTab, setActiveTab, onOpenChat }) {
                 className="flex flex-col items-center justify-center p-1.5 rounded-xl text-teal-600 active:scale-95 transition-transform"
                 aria-label="Open AirWise Assistant"
               >
-                <div className="w-9 h-9 rounded-full bg-gradient-to-tr from-teal-500 to-teal-700 text-white flex items-center justify-center shadow-md shadow-teal-500/30">
-                  <Bot className="w-4 h-4" />
+                <div className="w-9 h-9 rounded-full bg-teal-950 border border-teal-400/50 flex items-center justify-center p-1 shadow-md shadow-teal-500/20">
+                  <img src="/ai-robot-avatar.png" alt="Ask AI" className="w-6 h-6 object-contain" />
                 </div>
                 <span className="text-xs font-bold mt-1 text-teal-700">Ask AI</span>
               </button>

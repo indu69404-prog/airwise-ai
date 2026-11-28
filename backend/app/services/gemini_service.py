@@ -376,18 +376,157 @@ async def generate_ai_recommendations(req: AIRecommendationRequest) -> AIRecomme
 
 import re
 
+KNOWN_CITIES: Dict[str, Dict[str, Any]] = {
+    "vellore": {
+        "name": "Vellore",
+        "aqi_range": "65–110 (Satisfactory to Moderate)",
+        "typical_aqi": 78,
+        "category": "Satisfactory",
+        "summary": "typically warm and dry with daytime temperatures around 28°C–34°C and moderate humidity",
+        "walk_safe": True,
+        "tip": "Early mornings (6:00 AM – 8:30 AM) or evenings after sunset offer cooler, fresher air; stick to pedestrian campus and greenway trails away from national highway corridors."
+    },
+    "bangalore": {
+        "name": "Bengaluru",
+        "aqi_range": "45–85 (Good to Satisfactory)",
+        "typical_aqi": 60,
+        "category": "Satisfactory",
+        "summary": "pleasant (typically 20°C–29°C) with moderate breezes",
+        "walk_safe": True,
+        "tip": "Morning park walks are excellent; avoid high-traffic ring roads during evening rush hours."
+    },
+    "bengaluru": {
+        "name": "Bengaluru",
+        "aqi_range": "45–85 (Good to Satisfactory)",
+        "typical_aqi": 60,
+        "category": "Satisfactory",
+        "summary": "pleasant (typically 20°C–29°C) with moderate breezes",
+        "walk_safe": True,
+        "tip": "Morning park walks are excellent; avoid high-traffic ring roads during evening rush hours."
+    },
+    "chennai": {
+        "name": "Chennai",
+        "aqi_range": "60–120 (Satisfactory to Moderate)",
+        "typical_aqi": 75,
+        "category": "Satisfactory",
+        "summary": "coastal conditions with moderate sea breezes ventilating daytime emissions",
+        "walk_safe": True,
+        "tip": "Seafront promenades and parks provide clean airflow; stay hydrated in daytime humidity."
+    },
+    "delhi": {
+        "name": "Delhi",
+        "aqi_range": "220–380+ (Poor to Severe)",
+        "typical_aqi": 320,
+        "category": "Very Poor",
+        "summary": "cool mornings with temperature inversions trapping particulate matter",
+        "walk_safe": False,
+        "tip": "Avoid heavy outdoor cardio workouts; wear an N95 respirator near roads and keep indoor air purifiers running."
+    },
+    "new delhi": {
+        "name": "New Delhi",
+        "aqi_range": "220–380+ (Poor to Severe)",
+        "typical_aqi": 320,
+        "category": "Very Poor",
+        "summary": "cool mornings with temperature inversions trapping particulate matter",
+        "walk_safe": False,
+        "tip": "Avoid heavy outdoor cardio workouts; wear an N95 respirator near roads and keep indoor air purifiers running."
+    },
+    "mumbai": {
+        "name": "Mumbai",
+        "aqi_range": "90–160 (Moderate)",
+        "typical_aqi": 110,
+        "category": "Moderate",
+        "summary": "coastal sea breezes helping disperse vehicle emissions during late mornings",
+        "walk_safe": True,
+        "tip": "Seafront paths provide fresh airflow; avoid heavily congested arterial roads during peak rush hours."
+    },
+    "hyderabad": {
+        "name": "Hyderabad",
+        "aqi_range": "70–130 (Satisfactory to Moderate)",
+        "typical_aqi": 90,
+        "category": "Satisfactory",
+        "summary": "warm and breezy Deccan plateau climate",
+        "walk_safe": True,
+        "tip": "Morning hours before 8:30 AM are best for jogging and outdoor recreation."
+    },
+    "coimbatore": {
+        "name": "Coimbatore",
+        "aqi_range": "35–75 (Good to Satisfactory)",
+        "typical_aqi": 50,
+        "category": "Good",
+        "summary": "pleasant breezes from the Western Ghats maintaining relatively clean air",
+        "walk_safe": True,
+        "tip": "Great conditions for cycling, walking, and natural home ventilation."
+    },
+    "kolkata": {
+        "name": "Kolkata",
+        "aqi_range": "130–240 (Moderate to Poor)",
+        "typical_aqi": 160,
+        "category": "Moderate",
+        "summary": "seasonal fog and humidity trapping localized vehicle exhaust",
+        "walk_safe": False,
+        "tip": "Prefer midday hours for outdoor workouts when smog lifts; keep windows closed early mornings."
+    },
+    "pune": {
+        "name": "Pune",
+        "aqi_range": "60–120 (Satisfactory to Moderate)",
+        "typical_aqi": 80,
+        "category": "Satisfactory",
+        "summary": "plateau breezes generally providing moderate to good air quality",
+        "walk_safe": True,
+        "tip": "Excellent for outdoor sports and cycling in green outskirts."
+    }
+}
 
-def _build_rich_fallback_chat(query: str, aq: Any, up: Any) -> str:
+
+def _extract_context_city(query: str, history: Optional[List[Any]] = None) -> Optional[str]:
     """
-    Intelligent conversational fallback covering multi-city awareness,
-    weather, and all core AirWise environmental wellness domains.
-    Provides clear, concise, friendly, and practical answers like modern AI assistants.
+    Identifies the active city being discussed across multi-turn conversation context.
+    First inspects the current query, and if not mentioned, searches backwards through history.
+    """
+    q_lower = query.lower()
+
+    # 1. Direct mention in current query
+    for c_key in KNOWN_CITIES.keys():
+        if re.search(rf"\b{re.escape(c_key)}\b", q_lower):
+            return c_key
+
+    # Regex search in query for phrases like "in Vellore", "for Pune", "about Delhi"
+    city_match = re.search(r'\b(?:weather\s+in|air\s+in|aqi\s+in|in|for|about)\s+([a-zA-Z]{3,20})\b', q_lower)
+    if city_match:
+        cand = city_match.group(1).lower()
+        if cand not in ["the", "my", "our", "your", "today", "tomorrow", "morning", "evening", "outdoor", "indoor", "now", "here"]:
+            return cand
+
+    # 2. Inspect conversation history from newest to oldest
+    if history:
+        for turn in reversed(history):
+            text_val = getattr(turn, "text", "") or (turn.get("text", "") if isinstance(turn, dict) else "")
+            t_lower = text_val.lower()
+            for c_key in KNOWN_CITIES.keys():
+                if re.search(rf"\b{re.escape(c_key)}\b", t_lower):
+                    return c_key
+            turn_match = re.search(r'\b(?:in|for|about)\s+([a-zA-Z]{3,20})\b', t_lower)
+            if turn_match:
+                cand = turn_match.group(1).lower()
+                if cand not in ["the", "my", "our", "your", "today", "tomorrow", "morning", "evening", "outdoor", "indoor", "now", "here"]:
+                    return cand
+
+    return None
+
+
+def _build_rich_fallback_chat(query: str, aq: Any, up: Any, history: Optional[List[Any]] = None) -> str:
+    """
+    Intelligent conversational fallback with ChatGPT-style multi-turn memory,
+    multi-city context tracking, and direct answers for wellness questions.
     """
     q_lower = query.lower().strip()
-    city = aq.city_name
+    station_city = aq.city_name
     aqi = aq.aqi_value if aq.aqi_value is not None else 80
     cat = aq.category
     prominent = aq.prominent_pollutant or "PM2.5"
+
+    context_city_key = _extract_context_city(query, history)
 
     # 1. Greetings & Conversational Intros
     if any(q_lower.startswith(g) or q_lower == g for g in ["hi", "hello", "hey", "good morning", "good evening", "good afternoon", "namaste"]) or any(k in q_lower for k in ["who are you", "what can you do", "how are you"]):
@@ -399,145 +538,96 @@ def _build_rich_fallback_chat(query: str, aq: Any, up: Any) -> str:
             "What would you like to know?"
         )
 
-    # 2. Active Station & Location Queries
-    # If the user asks about their currently active city (e.g. Vellore, New Delhi, or any chosen station)
-    if city and city.lower() in q_lower:
+    # 2. User clarification or reminder ("i ask you about vellore", "i asked about vellore")
+    if any(k in q_lower for k in ["i ask you about", "i asked about", "i said", "told you about", "what about"]) and context_city_key:
+        city_info = KNOWN_CITIES.get(context_city_key)
+        city_name = city_info["name"] if city_info else context_city_key.title()
         return (
-            f"In **{city}**, the current measured Air Quality is **{aqi}** ({cat}) with **{prominent}** as the primary pollutant.\n\n"
-            f"• **Atmospheric Conditions**: {'Conditions are favorable with healthy air dispersion.' if aqi <= 100 else 'Elevated particulate levels observed; limit prolonged outdoor exposure.'}\n"
-            f"• **Outdoor Recommendations**: {'Safe for outdoor jogging, cycling, and walks anytime today.' if aqi <= 100 else 'Sensitive groups should keep strenuous cardio indoors or wait until midday.'}\n"
-            f"• **Ventilation**: Best window to open windows is between 11:00 AM and 2:00 PM when solar warmth disperses ground exhaust."
+            f"Understood! Focusing on **{city_name}**:\n\n"
+            f"• **Air Quality**: {city_info['aqi_range'] if city_info else 'Typically Satisfactory (AQI 65–110)'}.\n"
+            f"• **Current Conditions**: Weather in {city_name} is {city_info['summary'] if city_info else 'generally favorable'}.\n"
+            f"• **Outdoor Advice**: {city_info['tip'] if city_info else 'Safe for routine outdoor walks and recreation.'}\n\n"
+            f"Feel free to ask about walking, workouts, or best times to be outdoors in {city_name}!"
         )
 
-    # 3. Known Indian Cities Lookup (when asking about a city DIFFERENT from current station)
-    city_matches = {
-        "vellore": (
-            "In **Vellore**, weather is typically warm and dry with daytime temperatures around 28°C–34°C and moderate humidity.\n\n"
-            "• **Air Quality**: Usually ranges between **65 and 110 (Satisfactory to Moderate)**, influenced by regional dry soil and national highway transit.\n"
-            "• **Best Time Outdoors**: Early mornings (6:00 AM – 8:30 AM) or evenings after sunset offer cooler, fresher air.\n"
-            "• **Commuting Tip**: A light dust mask is helpful when traveling along heavy highway corridors."
-        ),
-        "bangalore": (
-            "In **Bengaluru (Bangalore)**, temperatures are pleasant (typically 20°C–29°C) with moderate breezes.\n\n"
-            "• **Air Quality**: Generally **Good to Satisfactory (AQI 45–85)**.\n"
-            "• **Best Outdoor Window**: Morning park walks are excellent; avoid high-traffic ring roads during evening rush hours."
-        ),
-        "bengaluru": (
-            "In **Bengaluru**, temperatures are pleasant (typically 20°C–29°C) with moderate breezes.\n\n"
-            "• **Air Quality**: Generally **Good to Satisfactory (AQI 45–85)**.\n"
-            "• **Best Outdoor Window**: Morning park walks are excellent; avoid high-traffic ring roads during evening rush hours."
-        ),
-        "delhi": (
-            "In **Delhi**, air quality varies significantly with seasonal weather and temperature inversions.\n\n"
-            "• **Air Quality**: Frequently in the **Poor to Severe (AQI 220–380+)** range during cooler months due to fine particulate buildup (PM2.5).\n"
-            "• **Actionable Advice**: Check live AQI before workouts, use N95 masks during heavy haze, and keep indoor air purifiers running."
-        ),
-        "mumbai": (
-            "In **Mumbai**, coastal sea breezes help disperse vehicle emissions during late mornings and afternoons.\n\n"
-            "• **Air Quality**: Typically **Moderate (AQI 90–160)**.\n"
-            "• **Outdoor Advice**: Seafront promenades provide fresh airflow; avoid heavily congested arterial roads during peak rush hours."
-        ),
-        "hyderabad": (
-            "In **Hyderabad**, the Deccan plateau climate is warm and breezy.\n\n"
-            "• **Air Quality**: Usually **Satisfactory to Moderate (AQI 70–130)**.\n"
-            "• **Outdoor Advice**: Morning hours (before 8:30 AM) are best for jogging and outdoor sports."
-        ),
-        "coimbatore": (
-            "In **Coimbatore**, pleasant breezes from the Western Ghats maintain relatively clean air.\n\n"
-            "• **Air Quality**: Frequently **Good to Satisfactory (AQI 35–75)**.\n"
-            "• **Outdoor Advice**: Great conditions for cycling, walking, and natural home ventilation."
-        ),
-        "chennai": (
-            f"In **Chennai**, coastal conditions and sea breezes keep daytime air relatively ventilated.\n\n"
-            f"• **Air Quality**: Currently around **{aqi} ({cat})** with **{prominent}** as the primary pollutant.\n"
-            f"• **Outdoor Advice**: Favorable for walks and light exercise, especially along coastal or park paths."
-        ),
-        "kolkata": (
-            "In **Kolkata**, winter and post-monsoon months often bring localized smog and humidity.\n\n"
-            "• **Air Quality**: Typically **Moderate to Poor (AQI 130–240)**.\n"
-            "• **Outdoor Advice**: Prefer midday hours for workouts when fog lifts; keep windows closed during early mornings."
-        ),
-        "pune": (
-            "In **Pune**, plateau breezes generally provide moderate to good air quality.\n\n"
-            "• **Air Quality**: Usually **Satisfactory to Moderate (AQI 60–120)**.\n"
-            "• **Outdoor Advice**: Excellent for outdoor sports and cycling in green outskirts."
-        )
-    }
+    # 3. Outdoor Exercise / Walk / Run / Going outside (Multi-Turn Continuity)
+    if any(k in q_lower for k in ["walk", "run", "jog", "exercise", "cycling", "workout", "cardio", "sports", "go out", "go outside", "safe to"]):
+        # If discussing a known city that is NOT the station city
+        if context_city_key and context_city_key in KNOWN_CITIES and context_city_key != station_city.lower():
+            city_info = KNOWN_CITIES[context_city_key]
+            city_name = city_info["name"]
+            if city_info["walk_safe"]:
+                return (
+                    f"Yes, you can safely go out for a walk in **{city_name}** right now!\n\n"
+                    f"• **Air Quality**: **{city_info['category']} (AQI ~{city_info['typical_aqi']})**, suitable for outdoor walks and workouts.\n"
+                    f"• **Best Time**: {city_info['tip']}\n"
+                    f"• **Advice**: Choose green park trails or residential campus paths away from major arterial roads."
+                )
+            else:
+                return (
+                    f"Outdoor running or heavy cardio is not recommended in **{city_name}** right now.\n\n"
+                    f"• **Air Quality**: **{city_info['category']} (AQI ~{city_info['typical_aqi']})**.\n"
+                    f"• **Recommendation**: {city_info['tip']}"
+                )
 
-    # Check for direct city mentions
-    for c_key, c_reply in city_matches.items():
-        if c_key in q_lower:
-            return c_reply
-
-    # Generic other city lookup regex: "weather in X", "air in X", "in X"
-    city_search = re.search(r'\b(?:weather\s+in|air\s+in|aqi\s+in|in|for|about)\s+([a-zA-Z]{3,20})\b', q_lower)
-    if city_search and city_search.group(1).lower() not in ["the", "my", "our", "your", "today", "tomorrow", "morning", "evening", "outdoor", "indoor"]:
-        target_city = city_search.group(1).title()
-        return (
-            f"For **{target_city}**, air quality and weather depend on local wind patterns, humidity, and traffic density.\n\n"
-            f"• **Weather & Dispersion**: Midday sunshine and breezes promote natural pollutant dispersion, while cool mornings can hold dust closer to the ground.\n"
-            f"• **Outdoor Tip**: Early mornings and late afternoons are generally best for outdoor activities.\n"
-            f"• **Live Data**: You can search and select **{target_city}** in the top navigation bar to inspect real-time station measurements."
-        )
-
-    # 3. Weather & Meteorological Queries (Without a specific city)
-    if any(k in q_lower for k in ["weather", "temperature", "rain", "climate", "forecast", "humidity", "wind", "hot", "cold"]):
-        return (
-            f"Weather directly affects the air we breathe in **{city}**:\n\n"
-            f"• **Morning Inversion**: Cool morning air with calm winds can trap vehicle exhaust close to the ground.\n"
-            f"• **Midday Dispersion**: Warmer midday sunlight creates natural air updrafts, clearing street-level smog.\n"
-            f"• **Rain & Wind**: Strong breezes and rain wash airborne dust ({prominent}) out of the atmosphere.\n\n"
-            f"Check the 24-hour trend chart on the dashboard for your city's live temperature and humidity profile!"
-        )
-
-    # 4. Outdoor Exercise / Jogging / Running
-    if any(k in q_lower for k in ["run", "jog", "exercise", "walk", "cycling", "workout", "cardio", "sports", "marathon"]):
+        # Otherwise answer based on the active station telemetry
         if aqi <= 50:
             return (
-                f"Yes, it is completely safe to exercise outdoors in **{city}** right now!\n\n"
+                f"Yes, it is completely safe to exercise outdoors in **{station_city}** right now!\n\n"
                 f"• **Air Quality**: **Good (AQI {aqi})** with clean, fresh air.\n"
                 f"• Ideal for running, cycling, or outdoor sports anytime today."
             )
         elif aqi <= 100:
             return (
-                f"Yes, outdoor workouts are generally safe in **{city}** right now.\n\n"
+                f"Yes, outdoor workouts are generally safe in **{station_city}** right now.\n\n"
                 f"• **Air Quality**: **Satisfactory (AQI {aqi})**.\n"
                 f"• If you have asthma or sensitive lungs, keep your workout moderate and stay well hydrated."
             )
         elif aqi <= 200:
             return (
-                f"Exercise with caution outdoors in **{city}** today.\n\n"
+                f"Exercise with caution outdoors in **{station_city}** today.\n\n"
                 f"• **Air Quality**: **Moderate (AQI {aqi})** with elevated {prominent}.\n"
                 f"• Prefer indoor workouts or stick to tree-lined green parks away from busy traffic.\n"
                 f"• **Best Window**: Midday when warmer air disperses roadside fumes."
             )
         elif aqi <= 300:
             return (
-                f"Outdoor running or heavy cardio is not recommended in **{city}** right now.\n\n"
+                f"Outdoor running or heavy cardio is not recommended in **{station_city}** right now.\n\n"
                 f"• **Air Quality**: **Poor (AQI {aqi})** with fine dust ({prominent}) that can irritate lungs.\n"
                 f"• Move workouts indoors today (home routine, indoor gym, or yoga).\n"
                 f"• If going outdoors, wear an N95 mask near busy roadways."
             )
         else:
             return (
-                f"Please avoid outdoor exercise in **{city}** today.\n\n"
+                f"Please avoid outdoor exercise in **{station_city}** today.\n\n"
                 f"• **Air Quality**: **{cat} (AQI {aqi})**, which is harmful for everyone.\n"
                 f"• Stay indoors with windows closed and run an air purifier if available."
             )
 
+    # 4. Direct City Lookups (when explicitly asking about a city)
+    for c_key, c_info in KNOWN_CITIES.items():
+        if re.search(rf"\b{re.escape(c_key)}\b", q_lower):
+            c_name = c_info["name"]
+            return (
+                f"In **{c_name}**, weather is {c_info['summary']}.\n\n"
+                f"• **Air Quality**: Usually ranges between **{c_info['aqi_range']}**.\n"
+                f"• **Best Time Outdoors**: {c_info['tip']}\n"
+                f"• **Commuting Tip**: A light dust mask is helpful when traveling along heavy highway corridors."
+            )
+
     # 5. Masks & Personal Protective Equipment
     if any(k in q_lower for k in ["mask", "n95", "ffp2", "cloth", "respirator", "protection"]):
-        if aqi <= 100:
+        if aqi <= 100 and (not context_city_key or context_city_key in ["vellore", "bangalore", "bengaluru", "coimbatore"]):
             return (
-                f"You do not need a mask for normal outdoor activities in **{city}** today.\n\n"
-                f"• Current AQI is **{aqi} ({cat})**, which is safe for general public daily routines."
+                "You do not need a mask for normal outdoor activities in clean or satisfactory air today.\n\n"
+                "• Air quality is safe for standard daily routines.\n"
+                "• If traveling directly behind exhaust-heavy diesel trucks or dusty construction zones, a light barrier mask is optional."
             )
         else:
             return (
-                f"An **N95 or FFP2 mask** is recommended when stepping outside in **{city}** today.\n\n"
-                f"• **Current Air**: AQI is **{aqi} ({cat})** with elevated {prominent}.\n"
-                f"• **Why N95**: Standard cloth and surgical masks cannot filter fine PM2.5 smoke; an N95 captures >95% of fine particles.\n"
-                f"• Ensure a snug seal across your nose bridge and chin."
+                "An **N95 or FFP2 certified respirator** is recommended when stepping outside in elevated pollution.\n\n"
+                "• **Why N95**: Standard cloth and surgical masks cannot filter fine PM2.5 particles; an N95 captures >95% of ultrafine particles down to 0.3 microns.\n"
+                "• **Fit Tip**: Ensure a snug, gap-free seal across your nose bridge and under your chin."
             )
 
     # 6. Houseplants & Natural Purification
@@ -552,49 +642,61 @@ def _build_rich_fallback_chat(query: str, aq: Any, up: Any) -> str:
     # 7. Indoor Air Quality & CADR / Purifiers
     if any(k in q_lower for k in ["purifier", "cadr", "hepa", "filter", "indoor", "room", "bedroom", "kitchen", "voc"]):
         return (
-            f"Here are practical tips for clean indoor air in **{city}**:\n\n"
-            f"• **Purifier Sizing (CADR)**: Multiply room area in sq ft by **0.67** (or m² by 12) to find the required Clean Air Delivery Rate in m³/h.\n"
-            f"• **Filter Type**: Choose a **True HEPA (H13)** filter to trap 99.97% of fine particles down to 0.3 microns.\n"
-            f"• **Kitchen Air**: Turn on your kitchen exhaust fan before cooking to clear combustion gases."
+            "Here are practical tips for clean indoor air:\n\n"
+            "• **Purifier Sizing (CADR)**: Multiply room area in sq ft by **0.67** (or m² by 12) to find the required Clean Air Delivery Rate in m³/h.\n"
+            "• **Filter Type**: Choose a **True HEPA (H13)** filter to trap 99.97% of fine particles down to 0.3 microns.\n"
+            "• **Kitchen Air**: Turn on your kitchen exhaust fan before cooking to clear combustion gases."
         )
 
     # 8. Ventilation & Windows
     if any(k in q_lower for k in ["ventilate", "window", "open window", "airing", "fresh air", "co2"]):
+        target = KNOWN_CITIES[context_city_key]["name"] if (context_city_key and context_city_key in KNOWN_CITIES) else station_city
         return (
-            f"Here is how to safely ventilate your home in **{city}**:\n\n"
-            f"• **Best Time**: **Midday (11:00 AM – 2:00 PM)** when warmth disperses street-level vehicle exhaust.\n"
-            f"• **Avoid**: Morning (7:30–9:30 AM) and evening rush hours when cool air traps traffic pollution.\n"
-            f"• **Quick Airing**: Open opposite windows for 15–20 minutes for a cross-breeze, then close them."
+            f"Here is how to safely ventilate your home in **{target}**:\n\n"
+            "• **Best Time**: **Midday (11:00 AM – 2:00 PM)** when warmth disperses street-level vehicle exhaust.\n"
+            "• **Avoid**: Morning (7:30–9:30 AM) and evening rush hours when cool air traps traffic pollution.\n"
+            "• **Quick Airing**: Open opposite windows for 15–20 minutes for a cross-breeze, then close them."
         )
 
     # 9. Sustainable Transportation & Mobility
     if any(k in q_lower for k in ["transport", "commute", "travel", "metro", "subway", "bike", "car", "co2", "emission"]):
         return (
-            f"Eco-friendly transit comparison for **{city}**:\n\n"
-            f"• **Electric Metro**: Cuts emissions by >90% and shields you from street traffic fumes.\n"
-            f"• **Cycling / Walking**: Zero emission. On polluted days, choose tree-lined residential streets or greenways.\n"
-            f"• **Driving**: Keep your car air conditioning set to **Internal Recirculation** to block outside exhaust."
+            "Eco-friendly transit comparison:\n\n"
+            "• **Electric Metro**: Cuts emissions by >90% and shields you from street traffic fumes.\n"
+            "• **Cycling / Walking**: Zero emission. On polluted days, choose tree-lined residential streets or greenways.\n"
+            "• **Driving**: Keep your car air conditioning set to **Internal Recirculation** to block outside exhaust."
         )
 
     # 10. AQI Meaning & Health Interpretation
     if any(k in q_lower for k in ["what is aqi", "interpret", "scale", "meaning", "cpcb", "naqi", "ppm", "ug/m3", "standard"]):
         return (
-            f"Understanding the Air Quality Index (AQI):\n\n"
-            f"• **0–50 (Good)**: Fresh, clean air for everyone.\n"
-            f"• **51–100 (Satisfactory)**: Minor impact; generally safe.\n"
-            f"• **101–200 (Moderate)**: Mild discomfort for sensitive individuals.\n"
-            f"• **201–300 (Poor)**: Breathing discomfort for most people; reduce heavy exertion.\n"
-            f"• **301–400 (Very Poor)** & **401–500 (Severe)**: Harmful conditions; stay indoors.\n\n"
-            f"Current station in **{city}**: **AQI {aqi} ({cat})** with prominent pollutant **{prominent}**."
+            "Understanding the Air Quality Index (AQI):\n\n"
+            "• **0–50 (Good)**: Fresh, clean air for everyone.\n"
+            "• **51–100 (Satisfactory)**: Minor impact; generally safe.\n"
+            "• **101–200 (Moderate)**: Mild discomfort for sensitive individuals.\n"
+            "• **201–300 (Poor)**: Breathing discomfort for most people; reduce heavy exertion.\n"
+            "• **301–400 (Very Poor)** & **401–500 (Severe)**: Harmful conditions; stay indoors."
         )
 
-    # 11. General / Default Answer (Concise, simple, less content)
+    # 11. Weather & Climate Queries
+    if any(k in q_lower for k in ["weather", "temperature", "rain", "climate", "forecast", "humidity", "wind", "hot", "cold"]):
+        target = KNOWN_CITIES[context_city_key]["name"] if (context_city_key and context_city_key in KNOWN_CITIES) else station_city
+        return (
+            f"Weather directly affects the air we breathe in **{target}**:\n\n"
+            "• **Morning Inversion**: Cool morning air with calm winds can trap vehicle exhaust close to the ground.\n"
+            "• **Midday Dispersion**: Warmer midday sunlight creates natural air updrafts, clearing street-level smog.\n"
+            "• **Rain & Wind**: Strong breezes and rain wash airborne particulates out of the atmosphere.\n\n"
+            "Check the 24-hour trend chart on the dashboard for live temperature and humidity profiles!"
+        )
+
+    # 12. Active Station or Generic Default
+    active_city = KNOWN_CITIES[context_city_key]["name"] if (context_city_key and context_city_key in KNOWN_CITIES) else station_city
     return (
-        f"Here is a quick look at current conditions in **{city}**:\n\n"
+        f"Here is a quick look at current conditions in **{active_city}**:\n\n"
         f"• **Air Quality**: **{aqi}** ({cat}) with **{prominent}** as the primary pollutant.\n"
         f"• **Outdoor Advice**: {'Conditions are favorable for outdoor plans.' if aqi <= 100 else 'Keep strenuous workouts indoors or wait until midday.'}\n"
         f"• **Home Airing**: Best time to open windows is between 11:00 AM and 2:00 PM.\n\n"
-        f"Feel free to ask about outdoor workouts, weather, air purifiers, or any other city!"
+        "Feel free to ask about outdoor workouts, weather, air purifiers, or any other city!"
     )
 
 
@@ -656,15 +758,16 @@ async def chat_with_gemini(req: AIChatRequest) -> AIChatResponse:
         f"- User Profile Persona: {getattr(up, 'persona_id', 'General')}\n\n"
         f"USER QUESTION: {req.message}\n\n"
         "RESPONSE RULES:\n"
-        "1. Act like a modern, friendly, conversational AI assistant (like ChatGPT, Gemini, Claude).\n"
-        "2. Answer the user's specific question directly in the very first sentence.\n"
-        "3. If the user asks about a different city (e.g., Vellore, Bengaluru, Mumbai) or weather, answer directly for THAT city or topic! Do NOT deflect or force their current station ({aq.city_name}) unless they ask to compare.\n"
-        "4. Keep it concise, simple, and easy to read: 1-2 short paragraphs or 2-3 brief bullet points at most (LESS CONTENT). Avoid dense walls of text, unnecessary jargon, or repetitive labels.\n"
-        "5. Friendly, natural tone. No rigid robotic headers."
+        "1. CHATGPT-STYLE MULTI-TURN CONTINUITY: Read CONVERSATION HISTORY carefully. If the user was just discussing a specific city (such as Vellore) or topic, CONTINUE THAT CONTEXT for follow-up questions (such as 'can I go for a walk?', 'can I go out now?', 'is it safe?'). Never abruptly reset to the station ({aq.city_name}) when the user is continuing a thread about another city!\n"
+        "2. Act like a modern, friendly, conversational AI assistant (like ChatGPT, Gemini, Claude).\n"
+        "3. Answer the user's specific question directly in the very first sentence.\n"
+        "4. If the user clarifies or reminds you (e.g., 'I asked about Vellore'), politely acknowledge and answer directly for their requested city.\n"
+        "5. Keep it concise, simple, and easy to read (LESS CONTENT): 1-2 short paragraphs or 2-3 brief bullet points at most. Avoid dense walls of text, unnecessary jargon, or repetitive labels.\n"
+        "6. Friendly, natural tone. No rigid robotic headers."
     )
 
     if not api_key:
-        reply = _build_rich_fallback_chat(req.message, aq, up)
+        reply = _build_rich_fallback_chat(req.message, aq, up, req.conversation_history)
         return AIChatResponse(
             reply=reply,
             model_used="AirWise Calibrated Assistant (Configure GEMINI_API_KEY in backend/.env for Gemini)",
@@ -691,7 +794,7 @@ async def chat_with_gemini(req: AIChatRequest) -> AIChatResponse:
         )
     except Exception as e:
         print(f"[Gemini Chat Error] {e}. Falling back to rich grounded rules.")
-        reply = _build_rich_fallback_chat(req.message, aq, up)
+        reply = _build_rich_fallback_chat(req.message, aq, up, req.conversation_history)
         return AIChatResponse(
             reply=reply,
             model_used="AirWise Calibrated Assistant (Gemini Fallback)",

@@ -271,7 +271,9 @@ How can I help you safely schedule outdoor exercise, choose clean transit, or op
         <div className="px-5 py-4 border-b border-slate-200 bg-gradient-to-r from-navy-900 via-navy-850 to-navy-900 text-white flex flex-col gap-2">
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-3">
-              <AnimatedAIOrb state={isTyping ? 'thinking' : 'idle'} size="sm" />
+              <div className="w-9 h-9 rounded-xl bg-teal-950/70 border border-teal-500/40 p-1 flex items-center justify-center flex-shrink-0 shadow-sm">
+                <img src="/ai-robot-avatar.png" alt="AirWise AI" className="w-7 h-7 object-contain" />
+              </div>
               <div>
                 <div className="flex items-center space-x-2">
                   <h3 id="chat-drawer-title" className="font-bold text-sm tracking-tight text-white">AirWise Assistant</h3>
@@ -382,9 +384,13 @@ How can I help you safely schedule outdoor exercise, choose clean transit, or op
                 <div className={`w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0 text-xs shadow-xs ${
                   isUser 
                     ? 'bg-navy-900 text-white' 
-                    : 'bg-teal-50 text-brand-teal border border-teal-200'
+                    : 'bg-teal-50 text-brand-teal border border-teal-200 p-0.5'
                 }`}>
-                  {isUser ? <User className="w-4 h-4" /> : <Bot className="w-4 h-4" />}
+                  {isUser ? (
+                    <User className="w-4 h-4" />
+                  ) : (
+                    <img src="/ai-robot-avatar.png" alt="AirWise AI" className="w-5 h-5 object-contain" />
+                  )}
                 </div>
 
                 <div className={`max-w-[85%] rounded-2xl p-4 text-xs leading-relaxed space-y-2.5 shadow-xs relative group ${
