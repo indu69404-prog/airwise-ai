@@ -88,8 +88,9 @@ export default function AIChatDrawer({
   const stdLabel = resolved.standardLabel;
 
   const createInitialMessage = () => ({
-    id: 'init-1',
+    id: `init-${selectedCity.name}`,
     sender: 'assistant',
+    city: selectedCity.name,
     text: `Hello! I'm **AirWise Assistant**, your environmental intelligence guide.
 
 I am grounded in live atmospheric readings for **${selectedCity.name}**:
@@ -98,12 +99,38 @@ I am grounded in live atmospheric readings for **${selectedCity.name}**:
 • **Prominent Active Pollutant**: **${prominent}**
 • **User Profile**: ${selectedPersona.name} (${selectedPersona.description || 'Standard profile'})
 
-How can I help you safely schedule outdoor exercise, choose clean transit, or optimize your indoor air quality today?`,
+How can I help you safely schedule outdoor exercise, choose clean transit, or optimize your indoor air quality in **${selectedCity.name}** today?`,
     time: 'Just now',
     model: 'AirWise Assistant (Grounded)'
   });
 
   const [messages, setMessages] = useState([createInitialMessage()]);
+
+  // Synchronize welcome message or notify conversation when city or telemetry changes
+  useEffect(() => {
+    setMessages(prev => {
+      // If there is only the welcome message (user hasn't chatted yet), refresh it for the new city
+      if (prev.length <= 1) {
+        return [createInitialMessage()];
+      }
+      // If chat is ongoing and city changed, post a clear transition marker
+      const hasCityMarker = prev.some(m => m.city === selectedCity.name);
+      if (!hasCityMarker) {
+        return [
+          ...prev,
+          {
+            id: `station-switch-${Date.now()}`,
+            sender: 'assistant',
+            city: selectedCity.name,
+            text: `📍 *Active station switched to **${selectedCity.name}*** (AQI: **${currentAQI}**, ${category}). Subsequent recommendations are now personalized for ${selectedCity.name}.`,
+            time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+            model: 'AirWise Grounding Engine'
+          }
+        ];
+      }
+      return prev;
+    });
+  }, [selectedCity.name, currentAQI, category, prominent, stdLabel, selectedPersona.id]);
   const [inputValue, setInputValue] = useState('');
   const [isTyping, setIsTyping] = useState(false);
   const [copiedId, setCopiedId] = useState(null);

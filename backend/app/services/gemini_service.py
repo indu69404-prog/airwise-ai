@@ -399,14 +399,23 @@ def _build_rich_fallback_chat(query: str, aq: Any, up: Any) -> str:
             "What would you like to know?"
         )
 
-    # 2. Multi-City & Location Detection (Addresses User Query: "how was the weather in vellore")
+    # 2. Active Station & Location Queries
+    # If the user asks about their currently active city (e.g. Vellore, New Delhi, or any chosen station)
+    if city and city.lower() in q_lower:
+        return (
+            f"In **{city}**, the current measured Air Quality is **{aqi}** ({cat}) with **{prominent}** as the primary pollutant.\n\n"
+            f"• **Atmospheric Conditions**: {'Conditions are favorable with healthy air dispersion.' if aqi <= 100 else 'Elevated particulate levels observed; limit prolonged outdoor exposure.'}\n"
+            f"• **Outdoor Recommendations**: {'Safe for outdoor jogging, cycling, and walks anytime today.' if aqi <= 100 else 'Sensitive groups should keep strenuous cardio indoors or wait until midday.'}\n"
+            f"• **Ventilation**: Best window to open windows is between 11:00 AM and 2:00 PM when solar warmth disperses ground exhaust."
+        )
+
+    # 3. Known Indian Cities Lookup (when asking about a city DIFFERENT from current station)
     city_matches = {
         "vellore": (
             "In **Vellore**, weather is typically warm and dry with daytime temperatures around 28°C–34°C and moderate humidity.\n\n"
-            "**Air Quality & Outdoor Notes for Vellore:**\n"
-            "• **Air Quality**: Usually ranges between **65 and 110 (Satisfactory to Moderate)**, primarily influenced by regional dry soil and national highway transit.\n"
-            "• **Best Time for Outdoors**: Early mornings (6:00 AM – 8:30 AM) or evenings after sunset offer cooler, fresher air.\n"
-            "• **Commuting Tip**: Wear a light dust mask if you commute along busy roads or highway corridors."
+            "• **Air Quality**: Usually ranges between **65 and 110 (Satisfactory to Moderate)**, influenced by regional dry soil and national highway transit.\n"
+            "• **Best Time Outdoors**: Early mornings (6:00 AM – 8:30 AM) or evenings after sunset offer cooler, fresher air.\n"
+            "• **Commuting Tip**: A light dust mask is helpful when traveling along heavy highway corridors."
         ),
         "bangalore": (
             "In **Bengaluru (Bangalore)**, temperatures are pleasant (typically 20°C–29°C) with moderate breezes.\n\n"

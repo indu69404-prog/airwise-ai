@@ -1,4 +1,4 @@
-import React, { useState, lazy, Suspense } from 'react';
+import React, { useState, useEffect, useRef, lazy, Suspense } from 'react';
 import { 
   Sparkles, 
   Bot, 
@@ -14,9 +14,11 @@ import {
   Search, 
   Check, 
   Compass,
-  Loader2
+  Loader2,
+  Navigation
 } from 'lucide-react';
 import { getAQIInfoByStandard, resolveActiveAQI } from '../../utils/aqiUtils';
+import { searchCities } from '../../services/api';
 
 // Lazy loading the interactive 3D city experience for optimal bundle & load performance
 const City3DExperience = lazy(() => import('./City3DExperience'));
@@ -33,6 +35,72 @@ export default function HeroSection({
   onOpenPlanner
 }) {
   const [citySelectorOpen, setCitySelectorOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searchResults, setSearchResults] = useState([]);
+  const [isSearching, setIsSearching] = useState(false);
+  const [geoLocating, setGeoLocating] = useState(false);
+  const dropdownRef = useRef(null);
+
+  // Debounced search for any city or town worldwide
+  useEffect(() => {
+    if (!searchQuery || searchQuery.trim().length < 2) {
+      setSearchResults([]);
+      setIsSearching(false);
+      return;
+    }
+
+    const timer = setTimeout(async () => {
+      try {
+        setIsSearching(true);
+        const results = await searchCities(searchQuery.trim());
+        setSearchResults(results);
+      } catch (err) {
+        console.warn('Hero city search error:', err);
+      } finally {
+        setIsSearching(false);
+      }
+    }, 280);
+
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
+
+  // Click outside to close dropdown
+  useEffect(() => {
+    const handleOutside = (e) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target)) {
+        setCitySelectorOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutside);
+    return () => document.removeEventListener('mousedown', handleOutside);
+  }, []);
+
+  // Handle GPS browser location
+  const handleUseGPS = () => {
+    if (!navigator.geolocation) {
+      alert("Geolocation is not supported by your browser.");
+      return;
+    }
+    setGeoLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setGeoLocating(false);
+        setCitySelectorOpen(false);
+        setSelectedCity({
+          name: "My Location",
+          region: "Local GPS Coordinates",
+          latitude: Number(pos.coords.latitude.toFixed(4)),
+          longitude: Number(pos.coords.longitude.toFixed(4))
+        });
+      },
+      (err) => {
+        setGeoLocating(false);
+        console.warn("Geolocation error:", err);
+        alert("Could not retrieve GPS location. Please type your city name in the search box.");
+      },
+      { timeout: 8000 }
+    );
+  };
 
   // Single source of truth for AQI resolving
   const resolved = resolveActiveAQI(liveData, aqiStandard);
@@ -105,7 +173,7 @@ export default function HeroSection({
             <div className="flex flex-wrap items-center gap-2.5">
               
               {/* Location Selector Pill */}
-              <div className="relative">
+              <div className="relative" ref={dropdownRef}>
                 <button
                   onClick={() => setCitySelectorOpen(!citySelectorOpen)}
                   className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/15 text-xs font-semibold text-white border border-white/15 backdrop-blur-md transition-colors"
@@ -119,29 +187,84 @@ export default function HeroSection({
 
                 {/* Dropdown Menu */}
                 {citySelectorOpen && (
-                  <div className="absolute top-full left-0 mt-2 w-64 bg-navy-900/95 backdrop-blur-xl border border-navy-700/80 rounded-2xl shadow-2xl py-2 z-50 text-xs">
-                    <p className="px-3 py-1 text-xs font-semibold text-slate-400 uppercase tracking-wider">
-                      Select City
-                    </p>
-                    <div className="max-h-60 overflow-y-auto space-y-0.5 px-1">
-                      {curatedCities.map((city) => (
-                        <button
-                          key={city.name}
-                          onClick={() => {
-                            setSelectedCity(city);
-                            setCitySelectorOpen(false);
-                          }}
-                          className={`w-full text-left px-3 py-2 rounded-xl flex items-center justify-between transition-colors ${
-                            selectedCity.name === city.name ? 'bg-teal-500/20 text-teal-300 font-bold' : 'text-slate-200 hover:bg-white/10'
-                          }`}
-                        >
-                          <div className="truncate">
-                            <span className="block truncate">{city.name}</span>
-                            <span className="text-xs text-slate-400 truncate block">{city.region}</span>
-                          </div>
-                          {selectedCity.name === city.name && <Check className="w-3.5 h-3.5 text-teal-400 flex-shrink-0" />}
-                        </button>
-                      ))}
+                  <div className="absolute top-full left-0 mt-2 w-72 bg-navy-900/98 backdrop-blur-xl border border-navy-700/80 rounded-2xl shadow-2xl py-2 z-50 text-xs">
+                    {/* Search Input */}
+                    <div className="px-3 pb-2 border-b border-navy-700/60">
+                      <div className="relative">
+                        <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+                        <input
+                          type="text"
+                          placeholder="Search any city (e.g. Vellore, Paris)..."
+                          value={searchQuery}
+                          onChange={(e) => setSearchQuery(e.target.value)}
+                          className="w-full pl-8 pr-3 py-1.5 rounded-lg bg-navy-800/80 border border-navy-700 text-xs text-white placeholder:text-slate-400 focus:outline-none focus:border-teal-400"
+                          autoFocus
+                        />
+                      </div>
+                      
+                      {/* GPS Location Button */}
+                      <button
+                        onClick={handleUseGPS}
+                        disabled={geoLocating}
+                        className="w-full mt-2 py-1.5 px-2 rounded-lg bg-teal-500/20 hover:bg-teal-500/30 text-teal-300 font-semibold text-xs flex items-center justify-center space-x-1.5 transition-colors border border-teal-500/40"
+                      >
+                        <Navigation className={`w-3.5 h-3.5 ${geoLocating ? 'animate-spin' : ''}`} />
+                        <span>{geoLocating ? 'Detecting GPS...' : 'Use My Exact Location (GPS)'}</span>
+                      </button>
+                    </div>
+
+                    <div className="max-h-60 overflow-y-auto space-y-0.5 px-1 pt-1">
+                      {isSearching && (
+                        <div className="px-3 py-2 text-xs text-teal-300 animate-pulse">Searching global cities...</div>
+                      )}
+
+                      {!isSearching && searchQuery.trim().length >= 2 && searchResults.length === 0 && (
+                        <div className="px-3 py-2 text-xs text-slate-400">No matching city found. Try another spelling.</div>
+                      )}
+
+                      {searchResults.length > 0 ? (
+                        searchResults.map((city) => (
+                          <button
+                            key={city.name + city.latitude}
+                            onClick={() => {
+                              setSelectedCity(city);
+                              setCitySelectorOpen(false);
+                              setSearchQuery('');
+                            }}
+                            className="w-full text-left px-3 py-2 rounded-xl flex items-center justify-between transition-colors hover:bg-white/10 text-slate-200"
+                          >
+                            <div className="truncate">
+                              <span className="block truncate font-semibold">{city.name}</span>
+                              <span className="text-xs text-slate-400 truncate block">{city.region}</span>
+                            </div>
+                            {selectedCity.name === city.name && <Check className="w-3.5 h-3.5 text-teal-400 flex-shrink-0" />}
+                          </button>
+                        ))
+                      ) : (
+                        <div>
+                          <p className="px-3 py-1 text-[10px] font-semibold text-slate-400 uppercase tracking-wider">
+                            Popular Cities (or type any above)
+                          </p>
+                          {curatedCities.map((city) => (
+                            <button
+                              key={city.name}
+                              onClick={() => {
+                                setSelectedCity(city);
+                                setCitySelectorOpen(false);
+                              }}
+                              className={`w-full text-left px-3 py-2 rounded-xl flex items-center justify-between transition-colors ${
+                                selectedCity.name === city.name ? 'bg-teal-500/20 text-teal-300 font-bold' : 'text-slate-200 hover:bg-white/10'
+                              }`}
+                            >
+                              <div className="truncate">
+                                <span className="block truncate">{city.name}</span>
+                                <span className="text-xs text-slate-400 truncate block">{city.region}</span>
+                              </div>
+                              {selectedCity.name === city.name && <Check className="w-3.5 h-3.5 text-teal-400 flex-shrink-0" />}
+                            </button>
+                          ))}
+                        </div>
+                      )}
                     </div>
                   </div>
                 )}
