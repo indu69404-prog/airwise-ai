@@ -54,40 +54,6 @@ export default function App() {
   const [settingsModalOpen, setSettingsModalOpen] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
 
-  // Load curated Indian cities & verify backend connectivity on mount
-  useEffect(() => {
-    fetchHealth()
-      .then(() => setBackendConnected(true))
-      .catch(() => setBackendConnected(false));
-
-    fetchCuratedCities()
-      .then(res => {
-        if (res.cities && res.cities.length > 0) {
-          setCuratedCities(res.cities);
-        }
-      })
-      .catch(err => {
-        console.warn('Could not fetch curated cities from backend:', err);
-      });
-  }, []);
-
-  // Automatic reconnection poll when backend is disconnected
-  useEffect(() => {
-    if (backendConnected) return;
-
-    const timer = setInterval(() => {
-      fetchHealth()
-        .then(() => {
-          setBackendConnected(true);
-          setAirQualityError(null);
-          loadAirQuality();
-        })
-        .catch(() => {});
-    }, 4000);
-
-    return () => clearInterval(timer);
-  }, [backendConnected, loadAirQuality]);
-
   // Fetch real atmospheric data whenever selectedCity coordinates change
   const loadAirQuality = useCallback(async () => {
     if (!selectedCity || selectedCity.latitude === undefined || selectedCity.longitude === undefined) {
@@ -113,9 +79,44 @@ export default function App() {
     }
   }, [selectedCity]);
 
+  // Load curated Indian cities & verify backend connectivity on mount
+  useEffect(() => {
+    fetchHealth()
+      .then(() => setBackendConnected(true))
+      .catch(() => setBackendConnected(false));
+
+    fetchCuratedCities()
+      .then(res => {
+        if (res.cities && res.cities.length > 0) {
+          setCuratedCities(res.cities);
+        }
+      })
+      .catch(err => {
+        console.warn('Could not fetch curated cities from backend:', err);
+      });
+  }, []);
+
+  // Fetch air quality when selected city coordinates change
   useEffect(() => {
     loadAirQuality();
   }, [loadAirQuality]);
+
+  // Automatic reconnection poll when backend is disconnected
+  useEffect(() => {
+    if (backendConnected) return;
+
+    const timer = setInterval(() => {
+      fetchHealth()
+        .then(() => {
+          setBackendConnected(true);
+          setAirQualityError(null);
+          loadAirQuality();
+        })
+        .catch(() => {});
+    }, 4000);
+
+    return () => clearInterval(timer);
+  }, [backendConnected, loadAirQuality]);
 
   const handleRefresh = async () => {
     setIsRefreshing(true);
