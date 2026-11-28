@@ -53,7 +53,7 @@ export default function SettingsModal({
             </div>
             <div>
               <h3 id="settings-modal-title" className="font-bold text-sm text-navy-900">Application Preferences</h3>
-              <p className="text-[11px] text-navy-500">Environmental standards & display configuration</p>
+              <p className="text-xs text-navy-500">Environmental standards & display configuration</p>
             </div>
           </div>
 
@@ -85,7 +85,7 @@ export default function SettingsModal({
                   <span className="font-bold">United States EPA</span>
                   {aqiStandard === 'US' && <Check className="w-3.5 h-3.5 text-brand-teal" />}
                 </div>
-                <p className="text-[10px] text-navy-400 mt-1">Scale 0 - 500. Standard globally.</p>
+                <p className="text-xs text-navy-400 mt-1">Scale 0 - 500. Standard globally.</p>
               </button>
 
               <button
@@ -100,7 +100,7 @@ export default function SettingsModal({
                   <span className="font-bold">European Common (CAQI)</span>
                   {aqiStandard === 'EU' && <Check className="w-3.5 h-3.5 text-brand-teal" />}
                 </div>
-                <p className="text-[10px] text-navy-400 mt-1">Scale 0 - 100. European Environment Agency.</p>
+                <p className="text-xs text-navy-400 mt-1">Scale 0 - 100. European Environment Agency.</p>
               </button>
             </div>
           </div>
@@ -143,7 +143,7 @@ export default function SettingsModal({
               onChange={(e) => setAlertThreshold(Number(e.target.value))}
               className="w-full accent-brand-teal cursor-pointer"
             />
-            <div className="flex justify-between text-[10px] text-navy-400 font-mono">
+            <div className="flex justify-between text-xs text-navy-400 font-mono">
               <span>50 (Moderate)</span>
               <span>100 (Sensitive)</span>
               <span>150 (Unhealthy)</span>
@@ -156,7 +156,7 @@ export default function SettingsModal({
               <ShieldCheck className="w-4 h-4 text-brand-teal" />
               <span>PromptWars Virtual Challenge 06</span>
             </div>
-            <p className="text-[11px] text-navy-500 leading-relaxed">
+            <p className="text-xs text-navy-500 leading-relaxed">
               AirWise AI was engineered in response to the Challenge 06 prompt organized by Hack2skill in collaboration with Google for Developers.
             </p>
           </div>

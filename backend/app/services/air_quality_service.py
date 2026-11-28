@@ -357,11 +357,11 @@ async def get_current_air_quality(
                 "description": "United States Environmental Protection Agency standard."
             },
             "european_aqi": {
-                "standard": "European Common AQI (CAQI)",
+                "standard": "European AQI (EEA)",
                 "scale": "0-100+",
                 "value": european_aqi_val,
                 "category": _get_eu_aqi_category(european_aqi_val),
-                "description": "European Environment Agency standard."
+                "description": "European Environment Agency air quality index standard."
             }
         },
         "pollutants": {

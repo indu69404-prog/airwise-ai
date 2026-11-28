@@ -1,6 +1,9 @@
+import logging
 from fastapi import APIRouter, HTTPException, status
 from app.models.schemas import GreenMobilityRequest, GreenMobilityResponse
 from app.services.mobility_service import generate_green_mobility_advice
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/mobility", tags=["Green Mobility Advisor"])
 
@@ -16,7 +19,8 @@ async def get_mobility_recommendations(req: GreenMobilityRequest):
         advice = await generate_green_mobility_advice(req)
         return advice
     except Exception as e:
+        logger.error(f"Error generating green mobility advice: {e}", exc_info=True)
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error generating green mobility advice: {str(e)}"
+            detail="An error occurred while generating green mobility recommendations. Please try again."
         )

@@ -16,6 +16,8 @@ from test_air_quality_api import run_air_quality_tests
 from test_gemini_integration import run_gemini_integration_tests
 from test_indoor_scenarios import run_indoor_tests
 from test_mobility_scenarios import run_mobility_tests
+from test_planner_scenarios import run_planner_tests
+from test_chat_scenarios import run_chat_tests
 
 async def main():
     start_time = time.time()
@@ -28,6 +30,8 @@ async def main():
         ("System Health & Security Audit", run_system_health_tests),
         ("Air Quality Telemetry & Breakpoint Math", run_air_quality_tests),
         ("Google Gemini Structured Recommendations", run_gemini_integration_tests),
+        ("Smart Routine Planner & Activity Alternation", run_planner_tests),
+        ("7-Domain Grounded Conversational AI Assistant", run_chat_tests),
         ("Module 1: Indoor Air Quality Assistant", run_indoor_tests),
         ("Module 2: Green Mobility Advisor & Exposure Modeling", run_mobility_tests),
     ]

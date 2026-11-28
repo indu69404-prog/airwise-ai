@@ -192,7 +192,7 @@ export default function EcoTravelSection({
           <div>
             <div className="flex items-center space-x-2">
               <h2 className="text-lg font-bold text-navy-900 tracking-tight">Green Mobility & Exposure Advisor</h2>
-              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-teal-100 text-teal-800">
+              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-teal-100 text-teal-800">
                 <Sparkles className="w-3 h-3 mr-1 text-teal-600" />
                 Gemini Powered
               </span>
@@ -214,11 +214,11 @@ export default function EcoTravelSection({
           <Activity className={`w-4 h-4 flex-shrink-0 ${
             isOutdoorUnfavorable ? 'text-red-600' : isOutdoorCaution ? 'text-amber-600' : 'text-emerald-600'
           }`} />
-          <div className="text-[11px] leading-tight">
+          <div className="text-xs leading-tight">
             <span className="font-bold">
               Active Travel: {isOutdoorUnfavorable ? 'High Inhalation Hazard' : isOutdoorCaution ? 'Conditional / Mask Advised' : 'Favorable & Clean'}
             </span>
-            <span className="block text-[10px] font-normal opacity-90">
+            <span className="block text-xs font-normal opacity-90">
               Outdoor AQI: {outdoorAqi} ({outdoorCategory}) in {cityName}
             </span>
           </div>
@@ -278,7 +278,7 @@ export default function EcoTravelSection({
               <Sliders className="w-4 h-4 text-brand-teal" />
               <span>Interactive Commute Route & Profile Sizer</span>
             </h4>
-            <span className="text-[11px] text-navy-500 font-mono">Modulating exposure & carbon</span>
+            <span className="text-xs text-navy-500 font-mono">Modulating exposure & carbon</span>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-1">
@@ -297,7 +297,7 @@ export default function EcoTravelSection({
                 onChange={(e) => setCommuteDistance(Number(e.target.value))}
                 className="w-full accent-brand-teal cursor-pointer"
               />
-              <div className="flex justify-between text-[10px] text-navy-400 font-mono">
+              <div className="flex justify-between text-xs text-navy-400 font-mono">
                 <span>1 km (Local)</span>
                 <span>15 km (Suburban)</span>
                 <span>35 km (Regional)</span>
@@ -316,7 +316,7 @@ export default function EcoTravelSection({
                   <option key={slot.id} value={slot.id}>{slot.label}</option>
                 ))}
               </select>
-              <p className="text-[10px] text-navy-400">Rush hours increase direct curb tailpipe exposure.</p>
+              <p className="text-xs text-navy-400">Rush hours increase direct curb tailpipe exposure.</p>
             </div>
 
             {/* Route Environment Corridor */}
@@ -331,7 +331,7 @@ export default function EcoTravelSection({
                   <option key={route.id} value={route.id}>{route.label} ({route.penalty})</option>
                 ))}
               </select>
-              <p className="text-[10px] text-navy-400">Greenways set back 50m reduce particulate inhalation by 35%.</p>
+              <p className="text-xs text-navy-400">Greenways set back 50m reduce particulate inhalation by 35%.</p>
             </div>
           </div>
         </div>
@@ -361,11 +361,11 @@ export default function EcoTravelSection({
                 <Bike className="w-3.5 h-3.5" />
                 <span>Cycling Ruling</span>
               </span>
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white/80">
+              <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-white/80">
                 {mobilityData?.active_travel_advisory?.cycling_recommended ? 'Recommended' : 'Caution / Avoid'}
               </span>
             </div>
-            <p className="text-[11px] mt-1 opacity-90 leading-snug">
+            <p className="text-xs mt-1 opacity-90 leading-snug">
               {mobilityData?.active_travel_advisory?.cycling_recommended 
                 ? 'Safe on current route; maintain steady cadence.' 
                 : 'High minute ventilation on this route elevates deep lung soot deposition.'}
@@ -382,11 +382,11 @@ export default function EcoTravelSection({
                 <Footprints className="w-3.5 h-3.5" />
                 <span>Walking Ruling</span>
               </span>
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white/80">
+              <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-white/80">
                 {mobilityData?.active_travel_advisory?.walking_recommended ? 'Recommended' : 'Short Trips Only'}
               </span>
             </div>
-            <p className="text-[11px] mt-1 opacity-90 leading-snug">
+            <p className="text-xs mt-1 opacity-90 leading-snug">
               {mobilityData?.active_travel_advisory?.walking_recommended 
                 ? 'Favorable conditions for pedestrian active travel.' 
                 : `Prolonged outdoor duration (${Math.round(commuteDistance * 12)} mins for ${commuteDistance}km) increases cumulative exposure.`}
@@ -401,7 +401,7 @@ export default function EcoTravelSection({
           <span className="text-xs font-bold text-navy-800 uppercase tracking-wider">
             Compare 7 Urban Transit Options for {commuteDistance} km Route:
           </span>
-          <span className="text-[11px] text-navy-400 font-mono">Select a mode to inspect deep dive</span>
+          <span className="text-xs text-navy-400 font-mono">Select a mode to inspect deep dive</span>
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5">
@@ -424,7 +424,7 @@ export default function EcoTravelSection({
                   }`}>
                     <Icon className="w-3.5 h-3.5" />
                   </div>
-                  <span className={`text-[9px] font-mono font-bold px-1.5 py-0.5 rounded-full ${
+                  <span className={`text-xs font-mono font-bold px-1.5 py-0.5 rounded-full ${
                     mode.exposure_level === 'Low' || mode.personal_exposure_level === 'Low' ? 'bg-emerald-100 text-emerald-800' :
                     mode.exposure_level === 'Moderate' || mode.personal_exposure_level === 'Moderate' ? 'bg-amber-100 text-amber-800' : 'bg-red-100 text-red-800'
                   }`}>
@@ -434,12 +434,12 @@ export default function EcoTravelSection({
 
                 <div>
                   <h4 className="font-bold text-xs text-navy-900 truncate leading-tight">{mode.mode_name.split('/')[0]}</h4>
-                  <p className="text-[10px] text-navy-400 font-mono mt-0.5">{mode.travel_time_minutes} mins</p>
+                  <p className="text-xs text-navy-400 font-mono mt-0.5">{mode.travel_time_minutes} mins</p>
                 </div>
 
-                <div className="flex items-center justify-between text-[10px] border-t border-slate-200/60 pt-1">
+                <div className="flex items-center justify-between text-xs border-t border-slate-200/60 pt-1">
                   <span className="font-mono text-emerald-600 font-bold">{mode.co2_savings_pct}</span>
-                  <span className="text-[9px] text-navy-400 font-mono">{mode.carbon_emissions_kg} kg</span>
+                  <span className="text-xs text-navy-400 font-mono">{mode.carbon_emissions_kg} kg</span>
                 </div>
 
                 {isSelected && (
@@ -458,7 +458,7 @@ export default function EcoTravelSection({
         <div className="lg:col-span-2 space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
-              <span className="text-[10px] font-bold uppercase tracking-wider text-brand-tealDark">
+              <span className="text-xs font-bold uppercase tracking-wider text-brand-tealDark">
                 Mode Analysis • {currentSelectedMode.category}
               </span>
               <h3 className="text-base font-bold text-navy-900">{currentSelectedMode.mode_name}</h3>
@@ -474,19 +474,19 @@ export default function EcoTravelSection({
           {/* Quick Metrics */}
           <div className="grid grid-cols-3 gap-3">
             <div className="bg-white p-3 rounded-xl border border-slate-200 text-center">
-              <span className="text-[10px] text-navy-400 font-semibold uppercase">Est. Travel Time</span>
+              <span className="text-xs text-navy-400 font-semibold uppercase">Est. Travel Time</span>
               <p className="text-lg font-black text-navy-900 mt-0.5">{currentSelectedMode.travel_time_minutes} min</p>
-              <span className="text-[9px] text-navy-500 font-mono">{commuteDistance} km route</span>
+              <span className="text-xs text-navy-500 font-mono">{commuteDistance} km route</span>
             </div>
             <div className="bg-white p-3 rounded-xl border border-slate-200 text-center">
-              <span className="text-[10px] text-navy-400 font-semibold uppercase">Direct Carbon</span>
+              <span className="text-xs text-navy-400 font-semibold uppercase">Direct Carbon</span>
               <p className="text-lg font-black text-navy-900 mt-0.5">{currentSelectedMode.carbon_emissions_kg} kg</p>
-              <span className="text-[9px] text-emerald-600 font-bold">{currentSelectedMode.co2_savings_pct} vs Car</span>
+              <span className="text-xs text-emerald-600 font-bold">{currentSelectedMode.co2_savings_pct} vs Car</span>
             </div>
             <div className="bg-white p-3 rounded-xl border border-slate-200 text-center">
-              <span className="text-[10px] text-navy-400 font-semibold uppercase">Clean Air Score</span>
+              <span className="text-xs text-navy-400 font-semibold uppercase">Clean Air Score</span>
               <p className="text-lg font-black text-brand-tealDark mt-0.5">{currentSelectedMode.exposure_score}/100</p>
-              <span className="text-[9px] text-navy-500">Inhalation grade</span>
+              <span className="text-xs text-navy-500">Inhalation grade</span>
             </div>
           </div>
 
@@ -520,7 +520,7 @@ export default function EcoTravelSection({
           </div>
 
           <div className="p-3 rounded-xl bg-white/10 border border-white/15 text-xs text-navy-100 space-y-1">
-            <span className="text-[10px] uppercase font-bold text-teal-300">Sustainable Habit Multiplier:</span>
+            <span className="text-xs uppercase font-bold text-teal-300">Sustainable Habit Multiplier:</span>
             <p>Annual savings: ~480 kg CO2 per commuter while avoiding peak roadside diesel exposure.</p>
           </div>
         </div>
@@ -606,12 +606,12 @@ export default function EcoTravelSection({
       </div>
 
       {/* 8. Footer with Medical Disclaimer & Engine Stamp */}
-      <div className="pt-3 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-navy-400">
+      <div className="pt-3 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-navy-400">
         <div className="flex items-center space-x-1.5">
           <ShieldCheck className="w-3.5 h-3.5 text-brand-teal flex-shrink-0" />
           <span>Grounded in atmospheric dispersion patterns, minute ventilation physics, and IPCC emission factors.</span>
         </div>
-        <div className="font-mono text-[10px] text-navy-500">
+        <div className="font-mono text-xs text-navy-500">
           Engine: {mobilityData?.model_used || 'Google Gemini (gemini-3.8-flash)'}
         </div>
       </div>

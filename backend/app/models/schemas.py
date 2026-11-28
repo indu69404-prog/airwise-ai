@@ -1,5 +1,5 @@
 from pydantic import BaseModel, Field
-from typing import Optional, List, Dict, Any
+from typing import Optional, List, Dict, Any, Literal
 
 
 class HealthResponse(BaseModel):
@@ -95,21 +95,21 @@ class UserProfileInput(BaseModel):
 
 
 class MeasuredAirQualityContext(BaseModel):
-    city_name: str
-    region: Optional[str] = ""
-    aqi_standard: str = "IN"  # "IN", "US", "EU"
-    aqi_value: Optional[int] = None
-    category: str  # "Good", "Moderate", "Poor", etc.
-    prominent_pollutant: Optional[str] = "PM2.5"
-    pollutants: Dict[str, Optional[float]] = {}
-    observation_time: Optional[str] = None
-    data_source: Optional[str] = "Copernicus Atmosphere Monitoring Service (CAMS) / Open-Meteo"
+    city_name: str = Field(..., min_length=1, max_length=100)
+    region: Optional[str] = Field("", max_length=200)
+    aqi_standard: str = Field("IN", pattern="^(IN|US|EU)$")
+    aqi_value: Optional[int] = Field(None, ge=0, le=1000)
+    category: str = Field("Moderate", max_length=50)
+    prominent_pollutant: Optional[str] = Field("PM2.5", max_length=30)
+    pollutants: Dict[str, Optional[float]] = Field(default_factory=dict)
+    observation_time: Optional[str] = Field(None, max_length=100)
+    data_source: Optional[str] = Field("Copernicus Atmosphere Monitoring Service (CAMS) / Open-Meteo", max_length=200)
 
 
 class AIRecommendationRequest(BaseModel):
     air_quality: MeasuredAirQualityContext
     user_profile: Optional[UserProfileInput] = None
-    custom_query: Optional[str] = None
+    custom_query: Optional[str] = Field(None, max_length=500)
 
 
 class ExposureReductionItem(BaseModel):
@@ -164,11 +164,16 @@ class AIRecommendationEnvelope(BaseModel):
     recommendations: GeminiRecommendationResult
 
 
+class ChatTurn(BaseModel):
+    sender: Literal["user", "assistant"]
+    text: str = Field(..., min_length=1, max_length=1000)
+
+
 class AIChatRequest(BaseModel):
-    message: str
+    message: str = Field(..., min_length=1, max_length=500)
     air_quality: MeasuredAirQualityContext
     user_profile: Optional[UserProfileInput] = None
-    conversation_history: Optional[List[Dict[str, str]]] = []
+    conversation_history: Optional[List[ChatTurn]] = Field(default=[], max_length=10)
 
 
 class AIChatResponse(BaseModel):

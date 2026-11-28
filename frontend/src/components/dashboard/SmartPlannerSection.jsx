@@ -20,6 +20,7 @@ import {
   ArrowRight
 } from 'lucide-react';
 import { fetchSmartRoutinePlan } from '../../services/api';
+import { resolveActiveAQI } from '../../utils/aqiUtils';
 
 const PRESET_PROFILES = [
   {
@@ -114,9 +115,10 @@ export default function SmartPlannerSection({
     'Yoga / Flexibility'
   ];
 
-  const currentAQI = liveData?.standards?.indian_naqi?.value ?? liveData?.standards?.us_aqi?.value ?? 85;
-  const category = liveData?.standards?.indian_naqi?.category ?? 'Moderate';
-  const prominent = liveData?.standards?.indian_naqi?.prominent_pollutant ?? 'PM2.5';
+  const resolved = resolveActiveAQI(liveData, aqiStandard);
+  const currentAQI = resolved.value ?? 85;
+  const category = resolved.category;
+  const prominent = resolved.prominent;
 
   const generatePlan = useCallback(async (customPrefs = null) => {
     setIsLoading(true);
@@ -124,7 +126,7 @@ export default function SmartPlannerSection({
 
     const prefsToUse = customPrefs || preferences;
 
-    const stdKey = aqiStandard === 'US' ? 'us_aqi' : aqiStandard === 'EU' ? 'european_aqi' : 'indian_naqi';
+    const stdKey = resolved.standardKey;
     const stdObj = liveData?.standards?.[stdKey] || liveData?.standards?.indian_naqi;
 
     const pollutantsMap = {};
@@ -198,7 +200,7 @@ export default function SmartPlannerSection({
           <div>
             <div className="flex items-center space-x-2">
               <h2 className="text-base sm:text-lg font-bold text-navy-900 tracking-tight">Smart Daily Routine Planner</h2>
-              <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-teal-50 text-brand-teal border border-teal-200 flex items-center gap-1">
+              <span className="text-xs uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-teal-50 text-brand-teal border border-teal-200 flex items-center gap-1">
                 <Sparkles className="w-3 h-3 text-brand-teal" />
                 Gemini Powered
               </span>
@@ -238,7 +240,7 @@ export default function SmartPlannerSection({
       <div className="space-y-2">
         <div className="flex items-center justify-between text-xs text-navy-500 font-medium">
           <span>Quick Routine Presets:</span>
-          <span className="text-[11px] text-navy-400">Select to load pre-configured schedules</span>
+          <span className="text-xs text-navy-400">Select to load pre-configured schedules</span>
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
           {PRESET_PROFILES.map((preset) => {
@@ -269,7 +271,7 @@ export default function SmartPlannerSection({
               <Sliders className="w-3.5 h-3.5 text-brand-teal" />
               Tailor Your Daily Schedule Parameters
             </h3>
-            <span className="text-[11px] text-navy-500">All fields are editable</span>
+            <span className="text-xs text-navy-500">All fields are editable</span>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 text-xs">
@@ -284,7 +286,7 @@ export default function SmartPlannerSection({
                       type="button"
                       key={act}
                       onClick={() => toggleActivity(act)}
-                      className={`px-3 py-1.5 rounded-xl border text-[11px] font-medium transition-colors ${
+                      className={`px-3 py-1.5 rounded-xl border text-xs font-medium transition-colors ${
                         isChecked 
                           ? 'bg-navy-900 text-white border-navy-900' 
                           : 'bg-white text-navy-700 border-slate-200 hover:bg-slate-100'
@@ -394,7 +396,7 @@ export default function SmartPlannerSection({
                     onChange={(e) => setPreferences({ ...preferences, commute_distance_km: parseFloat(e.target.value) || 5 })}
                     className="w-12 text-center text-xs focus:outline-none"
                   />
-                  <span className="text-[10px] text-navy-500">km</span>
+                  <span className="text-xs text-navy-500">km</span>
                 </div>
                 <div className="w-1/2 flex items-center space-x-1 bg-white border border-slate-200 rounded-xl px-2 py-1.5">
                   <input
@@ -406,7 +408,7 @@ export default function SmartPlannerSection({
                     onChange={(e) => setPreferences({ ...preferences, time_available_minutes: parseInt(e.target.value) || 45 })}
                     className="w-12 text-center text-xs focus:outline-none"
                   />
-                  <span className="text-[10px] text-navy-500">mins free</span>
+                  <span className="text-xs text-navy-500">mins free</span>
                 </div>
               </div>
             </div>
@@ -439,15 +441,15 @@ export default function SmartPlannerSection({
           }`} />
           <div className="flex-1 space-y-0.5">
             <div className="flex items-center space-x-2">
-              <span className="font-bold text-[11px] tracking-tight uppercase">
+              <span className="font-bold text-xs tracking-tight uppercase">
                 {planData.forecast_status_label}
               </span>
-              <span className="text-[10px] text-slate-500">•</span>
-              <span className="text-[10px] text-slate-600 font-mono">
+              <span className="text-xs text-slate-500">•</span>
+              <span className="text-xs text-slate-600 font-mono">
                 Station AQI: {planData.aqi_value ?? currentAQI} ({planData.aqi_category}) • Driver: {planData.prominent_pollutant}
               </span>
             </div>
-            <p className="text-[11px] leading-relaxed opacity-90">
+            <p className="text-xs leading-relaxed opacity-90">
               {planData.forecast_used 
                 ? "Routine slots are synchronized with hourly meteorological models. Time blocks reflect specific forecasted air quality levels."
                 : "General guidance mode: Recommendations reflect standard planetary boundary layer dynamics (morning thermal inversions and midday solar convective mixing). Future hours are not claimed as guaranteed cleaner."}
@@ -471,7 +473,7 @@ export default function SmartPlannerSection({
             <Clock className="w-4 h-4 text-brand-teal" />
             Optimized Daily Routine Slots
           </h3>
-          <span className="text-[11px] text-navy-400 font-medium">
+          <span className="text-xs text-navy-400 font-medium">
             {planData?.routine_slots?.length || 5} scheduled blocks
           </span>
         </div>
@@ -503,10 +505,10 @@ export default function SmartPlannerSection({
                       <span>{slot.time_window}</span>
                     </span>
                     <div className="flex items-center space-x-1">
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-navy-600 border border-slate-200">
+                      <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-slate-100 text-navy-600 border border-slate-200">
                         {slot.setting}
                       </span>
-                      <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                      <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${
                         slot.color === 'emerald' ? 'bg-emerald-100 text-emerald-800' :
                         slot.color === 'amber' ? 'bg-amber-100 text-amber-800' :
                         slot.color === 'red' ? 'bg-red-100 text-red-800' :
@@ -522,19 +524,19 @@ export default function SmartPlannerSection({
                 </div>
 
                 {/* Practical Advice & Science */}
-                <div className="pt-2 border-t border-slate-200/60 space-y-2 text-[11px]">
+                <div className="pt-2 border-t border-slate-200/60 space-y-2 text-xs">
                   <div className="bg-white/90 p-2.5 rounded-xl border border-slate-200/60 space-y-1">
                     <p className="font-medium text-navy-900 leading-relaxed">
                       <strong className="text-brand-tealDark">Guidance: </strong>
                       {slot.guidance}
                     </p>
-                    <p className="text-navy-500 leading-normal text-[10px]">
+                    <p className="text-navy-500 leading-normal text-xs">
                       <strong className="text-navy-700">Science: </strong>
                       {slot.scientific_explanation}
                     </p>
                   </div>
                   
-                  <div className="flex items-center justify-between text-[10px] text-navy-400">
+                  <div className="flex items-center justify-between text-xs text-navy-400">
                     <span>Forecast: {slot.forecast_note}</span>
                     <span className="font-semibold text-navy-700">{slot.suitability}</span>
                   </div>
@@ -557,7 +559,7 @@ export default function SmartPlannerSection({
                   <Activity className="w-4 h-4 text-brand-teal" />
                   Outdoor Activity Safety
                 </span>
-                <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${
                   planData.outdoor_recommendation.is_outdoor_exercise_recommended
                     ? 'bg-emerald-100 text-emerald-800'
                     : 'bg-amber-100 text-amber-800'
@@ -571,11 +573,11 @@ export default function SmartPlannerSection({
               </p>
 
               <div className="p-3 bg-white rounded-xl border border-slate-200/80 space-y-1 text-xs">
-                <div className="flex items-center justify-between text-[11px]">
+                <div className="flex items-center justify-between text-xs">
                   <span className="text-navy-500">Best Outdoor Window:</span>
                   <strong className="text-brand-tealDark">{planData.outdoor_recommendation.best_window}</strong>
                 </div>
-                <div className="flex items-center justify-between text-[11px]">
+                <div className="flex items-center justify-between text-xs">
                   <span className="text-navy-500">Recommended Routing:</span>
                   <span className="text-navy-800 font-medium truncate max-w-[220px]">{planData.outdoor_recommendation.recommended_locations}</span>
                 </div>
@@ -584,10 +586,10 @@ export default function SmartPlannerSection({
 
             {/* Precautions */}
             <div className="space-y-1 text-xs pt-1 border-t border-slate-200/60">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-navy-500">Safety Precautions:</span>
+              <span className="text-xs font-bold uppercase tracking-wider text-navy-500">Safety Precautions:</span>
               <ul className="space-y-1">
                 {planData.outdoor_recommendation.precautions.map((prec, i) => (
-                  <li key={i} className="flex items-start space-x-1.5 text-[11px] text-navy-700">
+                  <li key={i} className="flex items-start space-x-1.5 text-xs text-navy-700">
                     <ShieldCheck className="w-3.5 h-3.5 text-brand-teal flex-shrink-0 mt-0.5" />
                     <span>{prec}</span>
                   </li>
@@ -605,7 +607,7 @@ export default function SmartPlannerSection({
                 <Home className="w-4 h-4 text-brand-teal" />
                 Indoor Contingency Alternatives
               </span>
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-teal-50 text-brand-teal border border-teal-200">
+              <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-teal-50 text-brand-teal border border-teal-200">
                 HEPA Shielded
               </span>
             </div>
@@ -619,14 +621,14 @@ export default function SmartPlannerSection({
                 <div key={i} className="p-3 bg-white rounded-xl border border-slate-200/80 space-y-1 text-xs shadow-2xs">
                   <div className="flex items-center justify-between">
                     <strong className="text-navy-900">{alt.activity_name}</strong>
-                    <span className="text-[9px] uppercase px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 font-bold">
+                    <span className="text-xs uppercase px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 font-bold">
                       Zero Inhaled Tailpipe
                     </span>
                   </div>
-                  <p className="text-[11px] text-navy-600 leading-relaxed">
+                  <p className="text-xs text-navy-600 leading-relaxed">
                     <strong className="text-navy-700">Room Setup: </strong>{alt.indoor_setup_tip}
                   </p>
-                  <p className="text-[10px] text-brand-tealDark font-medium">
+                  <p className="text-xs text-brand-tealDark font-medium">
                     ✦ Benefit: {alt.air_quality_benefit}
                   </p>
                 </div>
@@ -649,37 +651,37 @@ export default function SmartPlannerSection({
                 <h4 className="font-bold text-sm tracking-tight text-white">
                   Clean Transit: {planData.transport_suggestion.recommended_mode}
                 </h4>
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
                   {planData.transport_suggestion.emission_reduction_pct}
                 </span>
               </div>
               <p className="text-xs text-navy-200 leading-relaxed">
                 {planData.transport_suggestion.exposure_comparison}
               </p>
-              <p className="text-[11px] text-teal-300">
+              <p className="text-xs text-teal-300">
                 ✦ Commute Tip: {planData.transport_suggestion.commute_tip}
               </p>
             </div>
           </div>
 
           <div className="flex-shrink-0 bg-white/10 backdrop-blur-xs px-4 py-2.5 rounded-xl border border-white/10 text-center w-full sm:w-auto">
-            <span className="text-[10px] uppercase font-semibold text-teal-300 tracking-wider block">Carbon Avoided</span>
+            <span className="text-xs uppercase font-semibold text-teal-300 tracking-wider block">Carbon Avoided</span>
             <span className="text-lg font-mono font-bold text-white">
               {planData.transport_suggestion.co2_saved_kg} <span className="text-xs font-normal">kg CO₂</span>
             </span>
-            <span className="text-[10px] text-navy-300 block">vs solo petrol car</span>
+            <span className="text-xs text-navy-300 block">vs solo petrol car</span>
           </div>
         </div>
       )}
 
       {/* 9. Scientific Rationale & Medical Disclaimer */}
       {planData && (
-        <div className="pt-3 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between text-[11px] text-navy-400 gap-2">
+        <div className="pt-3 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between text-xs text-navy-400 gap-2">
           <div className="flex items-center space-x-2">
             <Leaf className="w-3.5 h-3.5 text-brand-emerald" />
             <span>AI Model: <strong className="text-navy-700">{planData.model_used}</strong></span>
           </div>
-          <p className="text-center sm:text-right text-[10px] text-navy-400 max-w-xl">
+          <p className="text-center sm:text-right text-xs text-navy-400 max-w-xl">
             {planData.medical_disclaimer}
           </p>
         </div>

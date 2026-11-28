@@ -16,7 +16,7 @@ import {
   Compass,
   Loader2
 } from 'lucide-react';
-import { getAQIInfoByStandard } from '../../utils/aqiUtils';
+import { getAQIInfoByStandard, resolveActiveAQI } from '../../utils/aqiUtils';
 
 // Lazy loading the interactive 3D city experience for optimal bundle & load performance
 const City3DExperience = lazy(() => import('./City3DExperience'));
@@ -34,48 +34,40 @@ export default function HeroSection({
 }) {
   const [citySelectorOpen, setCitySelectorOpen] = useState(false);
 
-  // Standard calculation
-  let standardObj = liveData?.standards?.indian_naqi;
-  let standardLabel = 'Indian NAQI';
-  if (aqiStandard === 'US') {
-    standardObj = liveData?.standards?.us_aqi;
-    standardLabel = 'US EPA AQI';
-  } else if (aqiStandard === 'EU') {
-    standardObj = liveData?.standards?.european_aqi;
-    standardLabel = 'EU CAQI';
-  }
-
-  const currentAQI = standardObj?.value ?? null;
-  const aqiInfo = getAQIInfoByStandard(currentAQI, aqiStandard);
-  const aqiCategory = standardObj?.category || (currentAQI !== null ? aqiInfo.label : 'Standby');
-  const prominent = liveData?.standards?.indian_naqi?.prominent_pollutant || 'PM2.5';
+  // Single source of truth for AQI resolving
+  const resolved = resolveActiveAQI(liveData, aqiStandard);
+  const currentAQI = resolved.value;
+  const aqiInfo = resolved.info;
+  const aqiCategory = resolved.category;
+  const standardLabel = resolved.standardLabel;
+  const prominent = resolved.prominent;
   const dominantPol = liveData?.pollutants?.[prominent.toLowerCase().replace('.', '_')] || liveData?.pollutants?.pm2_5;
 
-  // 1. Answer: How clean is the air?
+  // 1. Answer: How clean is the air? (Normalized by severity level)
   const getAirCleanlinessSummary = () => {
-    if (currentAQI === null) return "Atmospheric telemetry standby.";
-    if (currentAQI <= 50) return "Air quality is pristine and within safe health benchmarks.";
-    if (currentAQI <= 100) return "Air quality is acceptable; minor haze observed.";
-    if (currentAQI <= 200) return "Elevated particulate concentrations present in urban air.";
-    if (currentAQI <= 300) return "Significant pollution levels causing respiratory irritation.";
+    if (resolved.severity === -1) return "Atmospheric telemetry standby.";
+    if (resolved.severity === 0) return "Air quality is pristine and within safe health benchmarks.";
+    if (resolved.severity === 1) return "Air quality is acceptable; minor haze observed.";
+    if (resolved.severity === 2) return `Moderate pollution present. Active pollutant is ${prominent}.`;
+    if (resolved.severity === 3) return "Significant pollution levels causing respiratory irritation.";
     return "Severe particulate pollution. Extreme atmospheric haze.";
   };
 
-  // 2. Answer: Is it safe for me?
+  // 2. Answer: Is it safe for me? (Normalized by severity level, works across IN, US, EU)
   const getSafetyVerdict = () => {
-    if (currentAQI === null) return { safe: null, message: "Awaiting local sensor telemetry." };
+    if (resolved.severity === -1) return { safe: null, message: "Awaiting local sensor telemetry." };
     const isSensitive = selectedPersona?.id === 'asthmatic' || selectedPersona?.id === 'senior' || selectedPersona?.id === 'child_parent';
     
-    if (currentAQI <= 50) {
+    if (resolved.severity === 0) {
       return { safe: true, message: `Completely safe for ${selectedPersona.name}. No restrictions.` };
     }
-    if (currentAQI <= 100) {
+    if (resolved.severity === 1) {
       if (isSensitive) {
         return { safe: 'caution', message: `Mild caution for ${selectedPersona.name}: limit heavy exertion during peak hours.` };
       }
       return { safe: true, message: `Safe for ${selectedPersona.name} outdoor activities.` };
     }
-    if (currentAQI <= 200) {
+    if (resolved.severity === 2) {
       if (isSensitive) {
         return { safe: false, message: `Unhealthy for ${selectedPersona.name}: avoid outdoor cardio, wear N95 mask.` };
       }
@@ -84,11 +76,11 @@ export default function HeroSection({
     return { safe: false, message: `Unsafe for everyone including ${selectedPersona.name}. Remain indoors with air purifiers.` };
   };
 
-  // 3. Answer: What should I do today?
+  // 3. Answer: What should I do today? (Normalized by severity level)
   const getActionToday = () => {
-    if (currentAQI === null) return "Consult routine planner once telemetry loads.";
-    if (currentAQI <= 100) return "Ideal for outdoor running, cycling, and natural home ventilation.";
-    if (currentAQI <= 200) return "Schedule workouts mid-afternoon; use metro instead of open two-wheeler.";
+    if (resolved.severity === -1) return "Consult routine planner once telemetry loads.";
+    if (resolved.severity <= 1) return "Ideal for outdoor running, cycling, and natural home ventilation.";
+    if (resolved.severity === 2) return "Schedule workouts mid-afternoon; use metro instead of open two-wheeler.";
     return "Keep windows sealed, run True HEPA purifiers, and wear N95 masks outdoors.";
   };
 
@@ -128,7 +120,7 @@ export default function HeroSection({
                 {/* Dropdown Menu */}
                 {citySelectorOpen && (
                   <div className="absolute top-full left-0 mt-2 w-64 bg-navy-900/95 backdrop-blur-xl border border-navy-700/80 rounded-2xl shadow-2xl py-2 z-50 text-xs">
-                    <p className="px-3 py-1 text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
+                    <p className="px-3 py-1 text-xs font-semibold text-slate-400 uppercase tracking-wider">
                       Select City
                     </p>
                     <div className="max-h-60 overflow-y-auto space-y-0.5 px-1">
@@ -145,7 +137,7 @@ export default function HeroSection({
                         >
                           <div className="truncate">
                             <span className="block truncate">{city.name}</span>
-                            <span className="text-[10px] text-slate-400 truncate block">{city.region}</span>
+                            <span className="text-xs text-slate-400 truncate block">{city.region}</span>
                           </div>
                           {selectedCity.name === city.name && <Check className="w-3.5 h-3.5 text-teal-400 flex-shrink-0" />}
                         </button>
@@ -162,7 +154,7 @@ export default function HeroSection({
                 <span className="font-mono font-bold text-teal-300">
                   {currentAQI !== null ? currentAQI : '—'}
                 </span>
-                <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-white/10 text-slate-200">
+                <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-white/10 text-slate-200">
                   {aqiCategory}
                 </span>
               </div>
@@ -238,7 +230,7 @@ export default function HeroSection({
         {/* Card 1: How clean is the air? */}
         <div className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-card hover:shadow-card-hover transition-all space-y-3">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-teal-600 bg-teal-50 px-2.5 py-1 rounded-md">
+            <span className="text-xs font-bold uppercase tracking-wider text-teal-600 bg-teal-50 px-2.5 py-1 rounded-md">
               1. Atmosphere Status
             </span>
             <Wind className="w-4 h-4 text-slate-400" />
@@ -257,7 +249,7 @@ export default function HeroSection({
           <p className="text-xs text-charcoal-500 leading-relaxed">
             {getAirCleanlinessSummary()}
           </p>
-          <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
+          <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
             <span>Primary: <strong className="text-navy-800">{prominent}</strong></span>
             <span>Standard: <strong className="text-navy-800">{standardLabel}</strong></span>
           </div>
@@ -266,7 +258,7 @@ export default function HeroSection({
         {/* Card 2: Is it safe for me? */}
         <div className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-card hover:shadow-card-hover transition-all space-y-3">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-teal-600 bg-teal-50 px-2.5 py-1 rounded-md">
+            <span className="text-xs font-bold uppercase tracking-wider text-teal-600 bg-teal-50 px-2.5 py-1 rounded-md">
               2. Health Safety
             </span>
             <ShieldCheck className="w-4 h-4 text-slate-400" />
@@ -300,7 +292,7 @@ export default function HeroSection({
           <p className="text-xs text-charcoal-500 leading-relaxed">
             {safety.message}
           </p>
-          <div className="pt-2 border-t border-slate-100 text-[11px] text-slate-500">
+          <div className="pt-2 border-t border-slate-100 text-xs text-slate-500">
             Personalized for: <strong className="text-navy-800">{selectedPersona.name}</strong>
           </div>
         </div>
@@ -308,7 +300,7 @@ export default function HeroSection({
         {/* Card 3: What should I do today? */}
         <div className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-card hover:shadow-card-hover transition-all space-y-3">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-teal-600 bg-teal-50 px-2.5 py-1 rounded-md">
+            <span className="text-xs font-bold uppercase tracking-wider text-teal-600 bg-teal-50 px-2.5 py-1 rounded-md">
               3. Recommended Action
             </span>
             <Clock className="w-4 h-4 text-slate-400" />
@@ -319,7 +311,7 @@ export default function HeroSection({
           <p className="text-xs text-charcoal-600 font-medium leading-relaxed">
             {getActionToday()}
           </p>
-          <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-[11px]">
+          <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
             <button
               onClick={onOpenPlanner}
               className="font-bold text-teal-600 hover:text-teal-700 flex items-center space-x-1"

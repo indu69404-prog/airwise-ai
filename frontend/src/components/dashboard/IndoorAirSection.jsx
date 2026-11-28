@@ -227,7 +227,7 @@ export default function IndoorAirSection({
           <div>
             <div className="flex items-center space-x-2">
               <h2 className="text-lg font-bold text-navy-900 tracking-tight">Indoor Air Quality Assistant</h2>
-              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-teal-100 text-teal-800">
+              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-teal-100 text-teal-800">
                 <Sparkles className="w-3 h-3 mr-1 text-teal-600" />
                 Gemini Powered
               </span>
@@ -249,9 +249,9 @@ export default function IndoorAirSection({
           <div className={`w-2.5 h-2.5 rounded-full animate-pulse ${
             isOutdoorUnfavorable ? 'bg-red-500' : isOutdoorCaution ? 'bg-amber-500' : 'bg-emerald-500'
           }`} />
-          <div className="text-[11px] leading-tight">
+          <div className="text-xs leading-tight">
             <span className="font-bold">Outdoor: {cityName} AQI {outdoorAqi} ({outdoorCategory})</span>
-            <span className="block text-[10px] font-normal opacity-90">
+            <span className="block text-xs font-normal opacity-90">
               {isOutdoorUnfavorable ? '⚠️ Seal windows: ambient air is hazardous' :
                isOutdoorCaution ? '⏱️ Timed purge only: traffic emissions present' :
                '🌿 Fresh cross-ventilation favorable'}
@@ -312,7 +312,7 @@ export default function IndoorAirSection({
               <Sliders className="w-4 h-4 text-brand-teal" />
               <span>Interactive Space Diagnostics & Parameters</span>
             </h4>
-            <span className="text-[11px] text-navy-500 font-mono">Modulating room microclimate</span>
+            <span className="text-xs text-navy-500 font-mono">Modulating room microclimate</span>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-1">
@@ -330,7 +330,7 @@ export default function IndoorAirSection({
                 onChange={(e) => setCalcArea(Number(e.target.value))}
                 className="w-full accent-brand-teal cursor-pointer"
               />
-              <div className="flex justify-between text-[10px] text-navy-400 font-mono">
+              <div className="flex justify-between text-xs text-navy-400 font-mono">
                 <span>10 m² (Small)</span>
                 <span>45 m² (Avg)</span>
                 <span>80 m² (Open)</span>
@@ -359,7 +359,7 @@ export default function IndoorAirSection({
                   </button>
                 ))}
               </div>
-              <p className="text-[10px] text-navy-400">Outdoor pollution can penetrate cracked windows.</p>
+              <p className="text-xs text-navy-400">Outdoor pollution can penetrate cracked windows.</p>
             </div>
 
             {/* Existing Air Purifier Setup */}
@@ -375,7 +375,7 @@ export default function IndoorAirSection({
                 <option value="hepa_carbon">Advanced H13 HEPA + Activated Carbon</option>
                 <option value="diy_box">DIY Corsi-Rosenthal Box Fan</option>
               </select>
-              <p className="text-[10px] text-navy-400">Affects baseline particulate settling rate.</p>
+              <p className="text-xs text-navy-400">Affects baseline particulate settling rate.</p>
             </div>
           </div>
 
@@ -398,7 +398,7 @@ export default function IndoorAirSection({
                     <source.icon className={`w-3.5 h-3.5 mt-0.5 flex-shrink-0 ${isSelected ? 'text-brand-teal' : 'text-navy-400'}`} />
                     <div className="min-w-0">
                       <p className="text-xs leading-tight truncate">{source.label}</p>
-                      <p className="text-[10px] text-navy-400 truncate mt-0.5">{source.desc}</p>
+                      <p className="text-xs text-navy-400 truncate mt-0.5">{source.desc}</p>
                     </div>
                   </button>
                 );
@@ -425,12 +425,12 @@ export default function IndoorAirSection({
         {/* Live CADR Quick Pill */}
         <div className="flex items-center space-x-3 bg-white/10 px-3.5 py-2 rounded-xl border border-white/15 flex-shrink-0 self-start sm:self-auto">
           <div className="text-right">
-            <span className="text-[10px] uppercase font-bold text-teal-300 block">Required CADR</span>
+            <span className="text-xs uppercase font-bold text-teal-300 block">Required CADR</span>
             <span className="text-base font-black font-mono text-white">{liveCalculatedCADR} m³/h</span>
           </div>
           <div className="h-6 w-px bg-white/20" />
           <div className="text-left">
-            <span className="text-[10px] uppercase font-bold text-navy-300 block">5 ACH Standard</span>
+            <span className="text-xs uppercase font-bold text-navy-300 block">5 ACH Standard</span>
             <span className="text-xs font-mono font-bold text-teal-200">{liveCalculatedCFM} CFM</span>
           </div>
         </div>
@@ -512,7 +512,7 @@ export default function IndoorAirSection({
               {/* Optimal Windows & CO2 Management */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mt-3">
                 <div className="bg-white p-3 rounded-xl border border-slate-200/60 space-y-1">
-                  <span className="text-[10px] uppercase font-bold text-emerald-700 flex items-center space-x-1">
+                  <span className="text-xs uppercase font-bold text-emerald-700 flex items-center space-x-1">
                     <CheckCircle2 className="w-3 h-3 text-emerald-600" />
                     <span>Optimal Ventilation Window:</span>
                   </span>
@@ -522,7 +522,7 @@ export default function IndoorAirSection({
                   </p>
                 </div>
                 <div className="bg-white p-3 rounded-xl border border-slate-200/60 space-y-1">
-                  <span className="text-[10px] uppercase font-bold text-red-700 flex items-center space-x-1">
+                  <span className="text-xs uppercase font-bold text-red-700 flex items-center space-x-1">
                     <AlertTriangle className="w-3 h-3 text-red-600" />
                     <span>Worst Ventilation Window (Avoid):</span>
                   </span>
@@ -550,7 +550,7 @@ export default function IndoorAirSection({
               <h4 className="text-xs font-bold text-navy-800 uppercase tracking-wider">
                 Identified Emission Sources in {activePreset.name}:
               </h4>
-              <span className="text-[11px] text-navy-500 font-mono">
+              <span className="text-xs text-navy-500 font-mono">
                 {indoorData?.pollution_sources?.length || activeSources.length} sources evaluated
               </span>
             </div>
@@ -563,7 +563,7 @@ export default function IndoorAirSection({
                       <Flame className="w-4 h-4 text-amber-500 flex-shrink-0" />
                       <h5 className="font-bold text-xs text-navy-900">{source.source_name}</h5>
                     </div>
-                    <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                    <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${
                       source.risk_level === 'High' ? 'bg-red-100 text-red-800' :
                       source.risk_level === 'Moderate' ? 'bg-amber-100 text-amber-800' : 'bg-teal-100 text-teal-800'
                     }`}>
@@ -571,7 +571,7 @@ export default function IndoorAirSection({
                     </span>
                   </div>
 
-                  <p className="text-[11px] font-mono text-brand-tealDark bg-white px-2 py-1 rounded-lg border border-slate-200/60 truncate">
+                  <p className="text-xs font-mono text-brand-tealDark bg-white px-2 py-1 rounded-lg border border-slate-200/60 truncate">
                     Pollutants: {source.pollutants_released}
                   </p>
 
@@ -642,7 +642,7 @@ export default function IndoorAirSection({
                   <AlertTriangle className="w-3.5 h-3.5 text-red-600" />
                   <span>Avoid in this space:</span>
                 </span>
-                <p className="text-[11px] leading-relaxed">
+                <p className="text-xs leading-relaxed">
                   Synthetic aerosol room fresheners, scented candles, burning mosquito coils, and mixing chlorine bleach with ammonia.
                 </p>
               </div>
@@ -692,7 +692,7 @@ export default function IndoorAirSection({
                   <AlertTriangle className="w-3.5 h-3.5 text-amber-600 flex-shrink-0" />
                   <span>Ozone Ionizer Caution:</span>
                 </span>
-                <p className="text-[11px] leading-relaxed">
+                <p className="text-xs leading-relaxed">
                   Never use uncertified ionizers that emit ozone (O3). True HEPA (H13) mechanically traps 99.97% of particles down to 0.3 microns without chemical by-products.
                 </p>
               </div>
@@ -740,7 +740,7 @@ export default function IndoorAirSection({
                 </div>
                 <div>
                   <h4 className="font-bold text-xs text-navy-900">Indoor Humidity Target: 40% – 50% RH</h4>
-                  <p className="text-[11px] text-navy-600 mt-0.5">
+                  <p className="text-xs text-navy-600 mt-0.5">
                     Below 30% dries nasal passages; above 55% accelerates dust mite proliferation and mold spores.
                   </p>
                 </div>
@@ -753,7 +753,7 @@ export default function IndoorAirSection({
             {/* Dust Reduction Protocols Grid */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               <div className="p-4 rounded-2xl bg-slatebg-50 border border-slate-200/80 space-y-1.5">
-                <span className="text-[10px] uppercase font-bold text-navy-400">Dusting Technique</span>
+                <span className="text-xs uppercase font-bold text-navy-400">Dusting Technique</span>
                 <h5 className="font-bold text-xs text-navy-900">Microfiber Electrostatic Wiping</h5>
                 <p className="text-xs text-navy-600 leading-relaxed">
                   {indoorData?.dust_reduction?.dusting_technique || 
@@ -762,7 +762,7 @@ export default function IndoorAirSection({
               </div>
 
               <div className="p-4 rounded-2xl bg-slatebg-50 border border-slate-200/80 space-y-1.5">
-                <span className="text-[10px] uppercase font-bold text-navy-400">Vacuuming Advice</span>
+                <span className="text-xs uppercase font-bold text-navy-400">Vacuuming Advice</span>
                 <h5 className="font-bold text-xs text-navy-900">Sealed HEPA Filtration Vacuuming</h5>
                 <p className="text-xs text-navy-600 leading-relaxed">
                   {indoorData?.dust_reduction?.vacuuming_advice || 
@@ -771,7 +771,7 @@ export default function IndoorAirSection({
               </div>
 
               <div className="p-4 rounded-2xl bg-slatebg-50 border border-slate-200/80 space-y-1.5">
-                <span className="text-[10px] uppercase font-bold text-navy-400">Bedding & Textiles</span>
+                <span className="text-xs uppercase font-bold text-navy-400">Bedding & Textiles</span>
                 <h5 className="font-bold text-xs text-navy-900">Allergen Barrier Encasings</h5>
                 <p className="text-xs text-navy-600 leading-relaxed">
                   {indoorData?.dust_reduction?.bedding_and_textiles || 
@@ -780,7 +780,7 @@ export default function IndoorAirSection({
               </div>
 
               <div className="p-4 rounded-2xl bg-slatebg-50 border border-slate-200/80 space-y-1.5">
-                <span className="text-[10px] uppercase font-bold text-navy-400">Entryway Defense</span>
+                <span className="text-xs uppercase font-bold text-navy-400">Entryway Defense</span>
                 <h5 className="font-bold text-xs text-navy-900">No Shoes & Doormat Protocol</h5>
                 <p className="text-xs text-navy-600 leading-relaxed">
                   A strict no-shoes policy inside stops up to 80% of outdoor lead dust, pesticides, and tire microplastics from contaminating living quarters.
@@ -797,7 +797,7 @@ export default function IndoorAirSection({
               <h4 className="text-xs font-bold text-navy-800 uppercase tracking-wider">
                 High-Impact, Budget-Friendly Clean Air Interventions:
               </h4>
-              <span className="text-[11px] text-brand-tealDark font-semibold">Under ₹2,000 / $25</span>
+              <span className="text-xs text-brand-tealDark font-semibold">Under ₹2,000 / $25</span>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -834,17 +834,17 @@ export default function IndoorAirSection({
                 <div key={idx} className="p-4 rounded-2xl bg-slatebg-50 border border-slate-200/80 space-y-2 hover:border-slate-300 transition-all flex flex-col justify-between">
                   <div className="space-y-1.5">
                     <div className="flex items-center justify-between">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-brand-tealDark">
+                      <span className="text-xs font-bold uppercase tracking-wider text-brand-tealDark">
                         {item.category}
                       </span>
-                      <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
+                      <span className="text-xs font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
                         {item.cost_tier}
                       </span>
                     </div>
 
                     <h5 className="font-bold text-xs text-navy-900">{item.title}</h5>
 
-                    <p className="text-[11px] text-emerald-700 font-semibold bg-emerald-50/70 p-1.5 rounded-lg border border-emerald-100">
+                    <p className="text-xs text-emerald-700 font-semibold bg-emerald-50/70 p-1.5 rounded-lg border border-emerald-100">
                       ⚡ {item.estimated_impact}
                     </p>
 
@@ -861,12 +861,12 @@ export default function IndoorAirSection({
       </div>
 
       {/* 7. Footer with Medical Disclaimer & Engine Stamp */}
-      <div className="pt-3 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-navy-400">
+      <div className="pt-3 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-navy-400">
         <div className="flex items-center space-x-1.5">
           <ShieldCheck className="w-3.5 h-3.5 text-brand-teal flex-shrink-0" />
           <span>Grounded in ASHRAE 62.2, AHAM CADR standards, and real-time atmospheric telemetry.</span>
         </div>
-        <div className="font-mono text-[10px] text-navy-500">
+        <div className="font-mono text-xs text-navy-500">
           Engine: {indoorData?.model_used || 'Google Gemini (gemini-3.8-flash)'}
         </div>
       </div>

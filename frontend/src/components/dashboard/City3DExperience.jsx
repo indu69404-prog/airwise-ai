@@ -13,7 +13,7 @@ import {
   Sparkles,
   Info
 } from 'lucide-react';
-import { getAQIInfoByStandard } from '../../utils/aqiUtils';
+import { getAQIInfoByStandard, resolveActiveAQI } from '../../utils/aqiUtils';
 
 // Sensor beacon locations within the procedural city
 const SENSOR_NODES = [
@@ -38,19 +38,16 @@ export default function City3DExperience({
   const [webGLSupported, setWebGLSupported] = useState(true);
   const [hazeDescription, setHazeDescription] = useState('Clear atmosphere');
 
-  // Extract real AQI value
-  let standardObj = liveData?.standards?.indian_naqi;
-  if (aqiStandard === 'US') standardObj = liveData?.standards?.us_aqi;
-  else if (aqiStandard === 'EU') standardObj = liveData?.standards?.european_aqi;
+  // Extract real AQI value via unified resolver
+  const resolved = resolveActiveAQI(liveData, aqiStandard);
+  const currentAQI = resolved.value;
+  const aqiCategory = resolved.category;
+  const aqiInfo = resolved.info;
+  const prominent = resolved.prominent;
 
-  const currentAQI = standardObj?.value ?? null;
-  const aqiCategory = standardObj?.category ?? 'Moderate';
-  const aqiInfo = getAQIInfoByStandard(currentAQI, aqiStandard);
-  const prominent = liveData?.standards?.indian_naqi?.prominent_pollutant || 'PM2.5';
-
-  // Determine atmospheric haze color & density based strictly on real AQI
-  const getAtmosphericHazeConfig = useCallback((aqi) => {
-    if (aqi === null || aqi === undefined) {
+  // Determine atmospheric haze color & density based strictly on real AQI severity
+  const getAtmosphericHazeConfig = useCallback((aqi, severity) => {
+    if (aqi === null || aqi === undefined || severity === -1) {
       return {
         fogColor: 0xCBD5E1,
         fogDensity: 0.025,
@@ -60,7 +57,7 @@ export default function City3DExperience({
         description: 'Atmospheric telemetry unavailable — base urban geometry'
       };
     }
-    if (aqi <= 50) {
+    if (severity === 0) {
       return {
         fogColor: 0xDDF7EF, // soft mint
         fogDensity: 0.012,
@@ -70,7 +67,7 @@ export default function City3DExperience({
         description: 'Clean air • High optical visibility • Minimal particulate scatter'
       };
     }
-    if (aqi <= 100) {
+    if (severity === 1) {
       return {
         fogColor: 0xE2F1EC,
         fogDensity: 0.020,
@@ -80,7 +77,7 @@ export default function City3DExperience({
         description: 'Satisfactory • Slight atmospheric moisture & ambient haze'
       };
     }
-    if (aqi <= 200) {
+    if (severity === 2) {
       return {
         fogColor: 0xF3E8D2, // warm amber haze
         fogDensity: 0.035,
@@ -90,7 +87,7 @@ export default function City3DExperience({
         description: 'Moderate particulate haze • Scattering visible on horizon'
       };
     }
-    if (aqi <= 300) {
+    if (severity === 3) {
       return {
         fogColor: 0xEAD2C2, // orange-tinted smog
         fogDensity: 0.052,
@@ -100,7 +97,7 @@ export default function City3DExperience({
         description: 'Poor air quality • Noticeable urban smog & optical obstruction'
       };
     }
-    if (aqi <= 400) {
+    if (severity === 4) {
       return {
         fogColor: 0xD8B8B5, // reddish smog layer
         fogDensity: 0.072,
@@ -163,8 +160,8 @@ export default function City3DExperience({
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
-    // 3. Dynamic Atmospheric Haze based on real AQI
-    const hazeConfig = getAtmosphericHazeConfig(currentAQI);
+    // 3. Dynamic Atmospheric Haze based on real AQI severity
+    const hazeConfig = getAtmosphericHazeConfig(currentAQI, resolved.severity);
     setHazeDescription(hazeConfig.description);
     scene.fog = new THREE.FogExp2(hazeConfig.fogColor, hazeConfig.fogDensity);
 
@@ -488,10 +485,19 @@ export default function City3DExperience({
       particleGeo.dispose();
       particleMat.dispose();
     };
-  }, [viewMode2D, isRotating, currentAQI, getAtmosphericHazeConfig]);
+  }, [viewMode2D, isRotating, currentAQI, resolved.severity, getAtmosphericHazeConfig]);
 
   return (
-    <div className="relative w-full rounded-3xl overflow-hidden bg-gradient-to-br from-navy-900 via-navy-800 to-navy-950 border border-navy-700/60 shadow-glass text-white">
+    <div 
+      className="relative w-full rounded-3xl overflow-hidden bg-gradient-to-br from-navy-900 via-navy-800 to-navy-950 border border-navy-700/60 shadow-glass text-white"
+      role="region"
+      aria-label={`3D Miniature City Atmospheric Simulation for ${selectedCity?.name || 'City'}. Current AQI is ${currentAQI ?? 'unavailable'} (${aqiCategory}). ${hazeDescription}`}
+    >
+      {/* Accessible screen-reader text summary */}
+      <div className="sr-only">
+        Atmospheric simulation for {selectedCity?.name}. Live Air Quality Index is {currentAQI} ({aqiCategory}). 
+        Prominent pollutant: {prominent}. Environmental conditions: {hazeDescription}.
+      </div>
       
       {/* Top Overlay Header */}
       <div className="absolute top-4 left-4 right-4 z-20 flex flex-wrap items-center justify-between gap-3 pointer-events-none">
@@ -501,7 +507,7 @@ export default function City3DExperience({
             Miniature 3D City • {selectedCity?.name || 'Urban Grid'}
           </span>
           <span className="text-slate-400">|</span>
-          <span className="text-[11px] font-mono text-teal-300">
+          <span className="text-xs font-mono text-teal-300">
             {currentAQI !== null ? `${aqiStandard} ${currentAQI} (${aqiCategory})` : 'Telemetry Standby'}
           </span>
         </div>
@@ -519,7 +525,7 @@ export default function City3DExperience({
 
           <button
             onClick={() => setViewMode2D(!viewMode2D)}
-            className={`px-2.5 py-1 rounded-full text-[11px] font-medium transition-colors ${viewMode2D ? 'bg-teal-500 text-white' : 'text-slate-300 hover:text-white'}`}
+            className={`px-2.5 py-1 rounded-full text-xs font-medium transition-colors ${viewMode2D ? 'bg-teal-500 text-white' : 'text-slate-300 hover:text-white'}`}
             title="Toggle between Interactive 3D and 2D Schematic"
           >
             {viewMode2D ? 'Switch to 3D' : '2D Fallback'}
@@ -542,7 +548,7 @@ export default function City3DExperience({
               <p className="text-xs uppercase tracking-wider font-semibold text-teal-300">
                 {aqiCategory}
               </p>
-              <p className="text-[10px] text-slate-400">
+              <p className="text-xs text-slate-400">
                 Primary: {prominent}
               </p>
             </div>
@@ -569,15 +575,15 @@ export default function City3DExperience({
             <Wind className="w-3.5 h-3.5" />
           </div>
           <div className="truncate">
-            <span className="text-slate-400 text-[11px] block">Atmospheric Optical Haze Simulation</span>
+            <span className="text-slate-400 text-xs block">Atmospheric Optical Haze Simulation</span>
             <span className="font-medium text-slate-200 truncate">{hazeDescription}</span>
           </div>
         </div>
 
         {/* Selected Sensor Node Indicator */}
         <div className="flex items-center space-x-2 flex-shrink-0 self-end sm:self-center">
-          <span className="text-[11px] text-slate-400">Inspecting:</span>
-          <span className="px-2.5 py-0.5 rounded-md bg-white/10 text-teal-300 font-semibold text-[11px] border border-white/10">
+          <span className="text-xs text-slate-400">Inspecting:</span>
+          <span className="px-2.5 py-0.5 rounded-md bg-white/10 text-teal-300 font-semibold text-xs border border-white/10">
             {activeZone.name}
           </span>
         </div>

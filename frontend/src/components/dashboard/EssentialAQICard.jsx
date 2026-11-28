@@ -12,7 +12,7 @@ import {
   Info,
   Scale
 } from 'lucide-react';
-import { getAQIInfoByStandard } from '../../utils/aqiUtils';
+import { getAQIInfoByStandard, resolveActiveAQI } from '../../utils/aqiUtils';
 import PollutantGrid from './PollutantGrid';
 
 export default function EssentialAQICard({ 
@@ -29,7 +29,7 @@ export default function EssentialAQICard({
       <div className="bg-white rounded-3xl border border-slate-200/90 p-8 shadow-card flex flex-col items-center justify-center min-h-[260px] space-y-3">
         <div className="w-8 h-8 rounded-full border-2 border-teal-500 border-t-transparent animate-spin" />
         <p className="text-xs text-navy-800 font-semibold">Retrieving verified Copernicus atmospheric telemetry...</p>
-        <p className="text-[11px] text-slate-400">Computing official AQI category breakpoints and concentrations.</p>
+        <p className="text-xs text-slate-400">Computing official AQI category breakpoints and concentrations.</p>
       </div>
     );
   }
@@ -44,32 +44,21 @@ export default function EssentialAQICard({
         <p className="text-xs text-red-700 leading-relaxed">
           {error || "Could not retrieve live air quality observations for this coordinate at this moment."}
         </p>
-        <p className="text-[11px] text-red-600">
+        <p className="text-xs text-red-600">
           AirWise AI adheres strictly to data honesty: verified real measurements are used exclusively without artificial simulation.
         </p>
       </div>
     );
   }
 
-  // Active Standard Details
-  let standardObj = liveData.standards?.indian_naqi;
-  let maxScale = 500;
-  let standardTitle = 'Indian NAQI (CPCB)';
-
-  if (aqiStandard === 'US') {
-    standardObj = liveData.standards?.us_aqi;
-    maxScale = 500;
-    standardTitle = 'US EPA AQI';
-  } else if (aqiStandard === 'EU') {
-    standardObj = liveData.standards?.european_aqi;
-    maxScale = 100;
-    standardTitle = 'European CAQI';
-  }
-
-  const currentAQI = standardObj?.value ?? null;
-  const aqiInfo = getAQIInfoByStandard(currentAQI, aqiStandard);
-  const aqiCategory = standardObj?.category || (currentAQI !== null ? aqiInfo.label : 'Standby');
-  const prominent = liveData.standards?.indian_naqi?.prominent_pollutant || 'PM2.5';
+  // Active Standard Details via unified resolveActiveAQI
+  const resolved = resolveActiveAQI(liveData, aqiStandard);
+  const currentAQI = resolved.value;
+  const aqiInfo = resolved.info;
+  const aqiCategory = resolved.category;
+  const maxScale = resolved.maxScale;
+  const standardTitle = resolved.standardLabel;
+  const prominent = resolved.prominent;
   const dominantKey = prominent.toLowerCase().replace('.', '_');
   const dominantPol = liveData.pollutants?.[dominantKey] || liveData.pollutants?.pm2_5;
 
@@ -96,7 +85,7 @@ export default function EssentialAQICard({
             <div>
               <div className="flex items-center space-x-2">
                 <h2 className="text-base font-bold text-navy-900">Current Air Quality Telemetry</h2>
-                <span className="text-[10px] uppercase font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
+                <span className="text-xs uppercase font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
                   Live
                 </span>
               </div>
@@ -180,7 +169,7 @@ export default function EssentialAQICard({
           <div className="lg:col-span-7 space-y-4">
             
             <div className="space-y-1.5">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-teal-700 bg-teal-50 px-2.5 py-1 rounded-md">
+              <span className="text-xs font-bold uppercase tracking-wider text-teal-700 bg-teal-50 px-2.5 py-1 rounded-md">
                 Official Health Guidance
               </span>
               <p className="text-sm sm:text-base font-semibold text-navy-900 leading-snug">
@@ -201,11 +190,11 @@ export default function EssentialAQICard({
             {/* Quick Context Highlights */}
             <div className="grid grid-cols-2 gap-3 text-xs">
               <div className="p-3 rounded-xl bg-slate-50 border border-slate-100">
-                <span className="text-[10px] text-slate-500 uppercase font-semibold block">Active Profile</span>
+                <span className="text-xs text-slate-500 uppercase font-semibold block">Active Profile</span>
                 <span className="font-bold text-navy-900">{selectedPersona?.name || 'General Public'}</span>
               </div>
               <div className="p-3 rounded-xl bg-slate-50 border border-slate-100">
-                <span className="text-[10px] text-slate-500 uppercase font-semibold block">Data Source</span>
+                <span className="text-xs text-slate-500 uppercase font-semibold block">Data Source</span>
                 <span className="font-bold text-navy-900 truncate block">Copernicus CAMS</span>
               </div>
             </div>
@@ -225,7 +214,7 @@ export default function EssentialAQICard({
             {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
           </button>
 
-          <span className="text-[11px] text-slate-400 font-mono">
+          <span className="text-xs text-slate-400 font-mono">
             WHO Guidelines Benchmark
           </span>
         </div>

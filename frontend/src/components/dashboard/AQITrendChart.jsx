@@ -11,8 +11,7 @@ import {
   Bar,
   ReferenceLine 
 } from 'recharts';
-import { Calendar, Clock, BarChart3, TrendingUp, Info } from 'lucide-react';
-import { HOURLY_FORECAST_DATA, WEEKLY_FORECAST_DATA } from '../../data/mockAirQualityData';
+import { Calendar, Clock, BarChart3, TrendingUp, Info, AlertCircle, ShieldAlert } from 'lucide-react';
 
 export default function AQITrendChart({ liveData, selectedCity }) {
   const [viewMode, setViewMode] = useState('hourly'); // 'hourly' or 'weekly'
@@ -28,9 +27,9 @@ export default function AQITrendChart({ liveData, selectedCity }) {
 
   const activeMetric = metricConfig[selectedMetric] || metricConfig.aqi;
 
-  // Use live hourly series if available from backend, otherwise fallback to calibrated sample
+  // Use strictly live hourly series from backend; never fabricate synthetic forecasts
   const hasLiveHourly = Boolean(liveData?.hourly_trend && liveData.hourly_trend.length > 0);
-  const chartData = hasLiveHourly ? liveData.hourly_trend : HOURLY_FORECAST_DATA;
+  const chartData = hasLiveHourly ? liveData.hourly_trend : [];
 
   // Custom Recharts Tooltip
   const CustomTooltip = ({ active, payload, label }) => {
@@ -47,13 +46,13 @@ export default function AQITrendChart({ liveData, selectedCity }) {
             <span className="font-black text-white">{payload[0].value ?? '—'} {activeMetric.unit}</span>
           </div>
           {viewMode === 'hourly' && (
-            <div className="text-[10px] text-navy-400 space-y-0.5 pt-1 border-t border-navy-800">
+            <div className="text-xs text-navy-400 space-y-0.5 pt-1 border-t border-navy-800">
               <div>PM2.5: {data.pm25 ?? '—'} µg/m³ • PM10: {data.pm10 ?? '—'} µg/m³</div>
               <div>Ozone: {data.o3 ?? '—'} µg/m³ • NO2: {data.no2 ?? '—'} µg/m³</div>
             </div>
           )}
           {viewMode === 'weekly' && data.weather && (
-            <p className="text-[10px] text-teal-300">
+            <p className="text-xs text-teal-300">
               Condition: {data.weather} • Wind: {data.wind}
             </p>
           )}
@@ -77,7 +76,7 @@ export default function AQITrendChart({ liveData, selectedCity }) {
               <div className="flex items-center space-x-2">
                 <h2 className="text-base font-bold text-navy-900">Environmental Forecast Trends</h2>
                 {hasLiveHourly && (
-                  <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200">
+                  <span className="text-xs font-bold px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200">
                     Copernicus CAMS 24h
                   </span>
                 )}
@@ -120,7 +119,7 @@ export default function AQITrendChart({ liveData, selectedCity }) {
                 <button
                   key={key}
                   onClick={() => setSelectedMetric(key)}
-                  className={`px-2.5 py-1.5 rounded-lg uppercase tracking-wider text-[10px] transition-all ${
+                  className={`px-2.5 py-1.5 rounded-lg uppercase tracking-wider text-xs transition-all ${
                     selectedMetric === key ? 'bg-white text-brand-tealDark shadow-sm font-bold' : 'hover:text-navy-900'
                   }`}
                 >
@@ -135,67 +134,69 @@ export default function AQITrendChart({ liveData, selectedCity }) {
       {/* Chart Canvas */}
       <div className="h-72 w-full pt-2">
         {viewMode === 'hourly' ? (
-          <ResponsiveContainer width="100%" height="100%">
-            <AreaChart data={chartData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-              <defs>
-                <linearGradient id="areaGradient" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor={activeMetric.color} stopOpacity={0.35} />
-                  <stop offset="95%" stopColor={activeMetric.color} stopOpacity={0.0} />
-                </linearGradient>
-              </defs>
-              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
-              <XAxis 
-                dataKey="time" 
-                tickLine={false} 
-                axisLine={false} 
-                tick={{ fontSize: 11, fill: '#64748b' }} 
-              />
-              <YAxis 
-                tickLine={false} 
-                axisLine={false} 
-                tick={{ fontSize: 11, fill: '#64748b' }} 
-              />
-              <Tooltip content={<CustomTooltip />} />
-              <ReferenceLine 
-                y={activeMetric.threshold} 
-                stroke="#d97706" 
-                strokeDasharray="4 4" 
-                label={{ value: 'WHO Safe Limit', fill: '#d97706', fontSize: 10, position: 'insideTopRight' }} 
-              />
-              <Area 
-                type="monotone" 
-                dataKey={activeMetric.key} 
-                stroke={activeMetric.color} 
-                strokeWidth={2.5} 
-                fillOpacity={1} 
-                fill="url(#areaGradient)" 
-              />
-            </AreaChart>
-          </ResponsiveContainer>
+          hasLiveHourly ? (
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={chartData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+                <defs>
+                  <linearGradient id="areaGradient" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor={activeMetric.color} stopOpacity={0.35} />
+                    <stop offset="95%" stopColor={activeMetric.color} stopOpacity={0.0} />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
+                <XAxis 
+                  dataKey="time" 
+                  tickLine={false} 
+                  axisLine={false} 
+                  tick={{ fontSize: 11, fill: '#64748b' }} 
+                />
+                <YAxis 
+                  tickLine={false} 
+                  axisLine={false} 
+                  tick={{ fontSize: 11, fill: '#64748b' }} 
+                />
+                <Tooltip content={<CustomTooltip />} />
+                <ReferenceLine 
+                  y={activeMetric.threshold} 
+                  stroke="#d97706" 
+                  strokeDasharray="4 4" 
+                  label={{ value: 'WHO Safe Limit', fill: '#d97706', fontSize: 10, position: 'insideTopRight' }} 
+                />
+                <Area 
+                  type="monotone" 
+                  dataKey={activeMetric.key} 
+                  stroke={activeMetric.color} 
+                  strokeWidth={2.5} 
+                  fillOpacity={1} 
+                  fill="url(#areaGradient)" 
+                />
+              </AreaChart>
+            </ResponsiveContainer>
+          ) : (
+            <div className="h-full flex flex-col items-center justify-center text-center p-6 bg-slate-50 rounded-2xl border border-slate-200/80 space-y-3">
+              <div className="w-10 h-10 rounded-full bg-slate-200/70 flex items-center justify-center text-slate-500">
+                <Clock className="w-5 h-5" />
+              </div>
+              <div className="space-y-1 max-w-sm">
+                <p className="text-sm font-bold text-navy-900">24-Hour Forecast Unavailable</p>
+                <p className="text-xs text-navy-500 leading-relaxed">
+                  Continuous hourly projections are not currently published by the local station for this observation cycle. AirWise AI never displays fabricated forecast numbers.
+                </p>
+              </div>
+            </div>
+          )
         ) : (
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={WEEKLY_FORECAST_DATA} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
-              <XAxis 
-                dataKey="day" 
-                tickLine={false} 
-                axisLine={false} 
-                tick={{ fontSize: 11, fill: '#64748b' }} 
-              />
-              <YAxis 
-                tickLine={false} 
-                axisLine={false} 
-                tick={{ fontSize: 11, fill: '#64748b' }} 
-              />
-              <Tooltip content={<CustomTooltip />} />
-              <Bar 
-                dataKey="aqi" 
-                fill="#0d9488" 
-                radius={[6, 6, 0, 0]} 
-                name="Expected AQI"
-              />
-            </BarChart>
-          </ResponsiveContainer>
+          <div className="h-full flex flex-col items-center justify-center text-center p-6 bg-slate-50 rounded-2xl border border-slate-200/80 space-y-3">
+            <div className="w-10 h-10 rounded-full bg-teal-50 flex items-center justify-center text-teal-600 border border-teal-200">
+              <Calendar className="w-5 h-5" />
+            </div>
+            <div className="space-y-1 max-w-md">
+              <p className="text-sm font-bold text-navy-900">7-Day Synoptic Outlook Offline</p>
+              <p className="text-xs text-navy-500 leading-relaxed">
+                Multi-day chemical dispersion runs require dedicated regional photochemical grids. To avoid misleading health decisions, AirWise AI visualizes only verified Copernicus CAMS telemetry.
+              </p>
+            </div>
+          </div>
         )}
       </div>
 
@@ -208,10 +209,10 @@ export default function AQITrendChart({ liveData, selectedCity }) {
           </span>
           <span className="flex items-center space-x-1.5">
             <span className="w-2.5 h-0.5 bg-amber-500" />
-            <span className="text-[11px] text-amber-700 font-medium">Safe Benchmark Limit</span>
+            <span className="text-xs text-amber-700 font-medium">Safe Benchmark Limit</span>
           </span>
         </div>
-        <p className="text-[11px] text-navy-400">
+        <p className="text-xs text-navy-400">
           * Atmospheric model combines chemical transport with surface turbulence and solar radiance.
         </p>
       </div>

@@ -147,7 +147,8 @@ export const US_AQI_LEVELS = {
   }
 };
 
-// European CAQI Standards
+// European Environment Agency (EEA) Air Quality Standards
+// Open-Meteo european_aqi provides index aligned with the European Environment Agency (EEA)
 export const EU_AQI_LEVELS = {
   VERY_GOOD: {
     min: 0,
@@ -157,7 +158,7 @@ export const EU_AQI_LEVELS = {
     bgColor: 'bg-emerald-50',
     textColor: 'text-emerald-800',
     borderColor: 'border-emerald-200',
-    description: 'Air pollution levels are very low.',
+    description: 'Air pollution levels are very low according to European Environment Agency standards.',
     action: 'Enjoy outdoor sports and recreational activities.'
   },
   GOOD: {
@@ -168,7 +169,7 @@ export const EU_AQI_LEVELS = {
     bgColor: 'bg-teal-50',
     textColor: 'text-teal-800',
     borderColor: 'border-teal-200',
-    description: 'Air pollution levels are low and safe.',
+    description: 'Air quality is good and safe for normal activities.',
     action: 'Normal outdoor activities recommended.'
   },
   MEDIUM: {
@@ -179,7 +180,7 @@ export const EU_AQI_LEVELS = {
     bgColor: 'bg-amber-50',
     textColor: 'text-amber-900',
     borderColor: 'border-amber-200',
-    description: 'Moderate pollution present.',
+    description: 'Moderate pollution present according to EEA benchmarks.',
     action: 'Sensitive groups monitor respiratory comfort.'
   },
   POOR: {
@@ -201,7 +202,7 @@ export const EU_AQI_LEVELS = {
     bgColor: 'bg-red-50',
     textColor: 'text-red-900',
     borderColor: 'border-red-200',
-    description: 'High air pollution concentrations.',
+    description: 'High air pollution concentrations exceeding EEA health alert levels.',
     action: 'Stay indoors and minimize outdoor exposure.'
   }
 };
@@ -239,6 +240,79 @@ export function getAQIInfoByStandard(value, standard = 'IN') {
   if (standard === 'IN') return getIndianNAQIInfo(value);
   if (standard === 'EU') return getEUAQIInfo(value);
   return getUSAQIInfo(value);
+}
+
+/**
+ * Single source of truth for resolving active AQI metrics across all standards.
+ * Solves standard mismatches, mislabeled EU scales, and inconsistent health cuts.
+ */
+export function resolveActiveAQI(liveData, aqiStandard = 'IN') {
+  let standardObj = liveData?.standards?.indian_naqi;
+  let standardKey = 'indian_naqi';
+  let standardLabel = 'Indian NAQI (CPCB)';
+  let maxScale = 500;
+
+  if (aqiStandard === 'US') {
+    standardObj = liveData?.standards?.us_aqi;
+    standardKey = 'us_aqi';
+    standardLabel = 'US EPA AQI';
+    maxScale = 500;
+  } else if (aqiStandard === 'EU') {
+    standardObj = liveData?.standards?.european_aqi;
+    standardKey = 'european_aqi';
+    standardLabel = 'European AQI (EEA)';
+    maxScale = 100;
+  }
+
+  const value = typeof standardObj?.value === 'number' ? standardObj.value : null;
+  const info = getAQIInfoByStandard(value, aqiStandard);
+  const category = standardObj?.category || (value !== null ? info.label : 'Standby');
+  const prominent = liveData?.standards?.indian_naqi?.prominent_pollutant || 'PM2.5';
+
+  // Normalized severity level across all standards:
+  // 0: Safe/Good, 1: Satisfactory/Moderate, 2: Moderate/Caution, 3: Unhealthy/Poor, 4: Very Unhealthy/Very Poor, 5: Severe/Hazardous
+  let severity = 0;
+  if (value === null) {
+    severity = -1;
+  } else if (aqiStandard === 'EU') {
+    if (value <= 25) severity = 0;
+    else if (value <= 50) severity = 1;
+    else if (value <= 75) severity = 2;
+    else if (value <= 100) severity = 3;
+    else severity = 4; // >100 is Very Poor in EEA
+  } else if (aqiStandard === 'US') {
+    if (value <= 50) severity = 0;
+    else if (value <= 100) severity = 1;
+    else if (value <= 150) severity = 2;
+    else if (value <= 200) severity = 3;
+    else if (value <= 300) severity = 4;
+    else severity = 5;
+  } else {
+    // Indian NAQI
+    if (value <= 50) severity = 0;
+    else if (value <= 100) severity = 1;
+    else if (value <= 200) severity = 2;
+    else if (value <= 300) severity = 3;
+    else if (value <= 400) severity = 4;
+    else severity = 5;
+  }
+
+  return {
+    value,
+    category,
+    standardKey,
+    standardLabel,
+    maxScale,
+    prominent,
+    info,
+    color: info.color || '#94a3b8',
+    bgColor: info.bgColor || 'bg-slate-100',
+    textColor: info.textColor || 'text-slate-700',
+    severity,
+    isHealthy: severity >= 0 && severity <= 1,
+    isCaution: severity === 2,
+    isUnhealthy: severity >= 3
+  };
 }
 
 // Default export backward compatibility

@@ -89,10 +89,9 @@ export default function Navbar({
   }, []);
 
   const navItems = [
-    { id: 'overview', label: 'Overview', icon: Wind },
-    { id: 'insights', label: 'Air Insights', icon: TrendingUp },
-    { id: 'plan', label: 'My Daily Plan', icon: CalendarClock },
-    { id: 'assistant', label: 'AI Assistant', icon: Bot, badge: 'Gemini' }
+    { id: 'overview', label: 'Today', icon: Wind },
+    { id: 'plan', label: 'My Plan', icon: CalendarClock },
+    { id: 'assistant', label: 'Ask AirWise', icon: Bot }
   ];
 
   return (
@@ -111,11 +110,11 @@ export default function Navbar({
             <div>
               <div className="flex items-center space-x-1.5 leading-none">
                 <span className="font-extrabold text-base tracking-tight text-navy-900">AirWise</span>
-                <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-teal-50 text-teal-700 border border-teal-200/60">
+                <span className="px-1.5 py-0.5 rounded text-xs font-bold bg-teal-50 text-teal-700 border border-teal-200/60">
                   AI
                 </span>
               </div>
-              <span className="text-[10px] text-slate-500 font-medium">Urban Air Intelligence</span>
+              <span className="text-xs text-slate-500 font-medium">Urban Air Intelligence</span>
             </div>
           </button>
 
@@ -138,7 +137,7 @@ export default function Navbar({
                   <Icon className={`w-3.5 h-3.5 ${isActive ? 'text-teal-600' : 'text-slate-400'}`} />
                   <span>{item.label}</span>
                   {item.badge && (
-                    <span className="text-[9px] font-extrabold px-1.5 py-0.2 rounded bg-teal-50 text-teal-700 border border-teal-200/50">
+                    <span className="text-xs font-extrabold px-1.5 py-0.2 rounded bg-teal-50 text-teal-700 border border-teal-200/50">
                       {item.badge}
                     </span>
                   )}
@@ -196,7 +195,7 @@ export default function Navbar({
                       >
                         <div className="truncate">
                           <span className="font-semibold text-navy-900 block truncate">{c.name}</span>
-                          <span className="text-[10px] text-slate-500 block truncate">{c.region}</span>
+                          <span className="text-xs text-slate-500 block truncate">{c.region}</span>
                         </div>
                         {selectedCity.name === c.name && <Check className="w-3.5 h-3.5 text-teal-600" />}
                       </button>
@@ -215,7 +214,7 @@ export default function Navbar({
                       >
                         <div className="truncate">
                           <span className="block truncate">{c.name}</span>
-                          <span className="text-[10px] text-slate-400 block truncate">{c.region}</span>
+                          <span className="text-xs text-slate-400 block truncate">{c.region}</span>
                         </div>
                         {selectedCity.name === c.name && <Check className="w-3.5 h-3.5 text-teal-600" />}
                       </button>
@@ -241,7 +240,7 @@ export default function Navbar({
 
             {personaDropdownOpen && (
               <div className="absolute right-0 mt-2 w-72 bg-white rounded-2xl shadow-xl border border-slate-200/90 py-2 z-50 animate-in fade-in zoom-in-95 duration-150">
-                <div className="px-3 py-1.5 border-b border-slate-100 text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+                <div className="px-3 py-1.5 border-b border-slate-100 text-xs font-bold text-slate-400 uppercase tracking-wider">
                   Health Persona Profile
                 </div>
                 <div className="max-h-64 overflow-y-auto p-1 text-xs">
@@ -258,7 +257,7 @@ export default function Navbar({
                     >
                       <div className="truncate">
                         <span className="block truncate">{p.name}</span>
-                        <span className="text-[10px] text-slate-400 block truncate">{p.description}</span>
+                        <span className="text-xs text-slate-400 block truncate">{p.description}</span>
                       </div>
                       {selectedPersona.id === p.id && <Check className="w-3.5 h-3.5 text-teal-600 flex-shrink-0" />}
                     </button>
@@ -274,7 +273,7 @@ export default function Navbar({
               <button
                 key={std}
                 onClick={() => setAqiStandard(std)}
-                className={`px-2.5 py-1 rounded-lg font-bold text-[11px] transition-all ${
+                className={`px-2.5 py-1 rounded-lg font-bold text-xs transition-all ${
                   aqiStandard === std 
                     ? 'bg-white text-navy-900 shadow-xs' 
                     : 'text-slate-500 hover:text-navy-900'

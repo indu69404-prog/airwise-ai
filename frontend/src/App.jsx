@@ -3,7 +3,8 @@ import Navbar from './components/layout/Navbar';
 import BottomNav from './components/layout/BottomNav';
 import HeroSection from './components/dashboard/HeroSection';
 import EssentialAQICard from './components/dashboard/EssentialAQICard';
-import AirInsightsView from './components/dashboard/AirInsightsView';
+import SafeHoursStrip from './components/dashboard/SafeHoursStrip';
+import AQITrendChart from './components/dashboard/AQITrendChart';
 import DailyPlanView from './components/dashboard/DailyPlanView';
 import AIAssistantView from './components/dashboard/AIAssistantView';
 import AIChatDrawer from './components/dashboard/AIChatDrawer';
@@ -156,6 +157,7 @@ export default function App() {
         )}
 
         {/* View Routing */}
+        {/* View 1: Today (Overview, Live Telemetry, Safe Hours Strip, and Forecast Trends) */}
         {activeTab === 'overview' && (
           <div className="space-y-8 animate-in fade-in duration-200">
             {/* Redesigned Premium Hero Section */}
@@ -171,6 +173,12 @@ export default function App() {
               onOpenPlanner={() => setActiveTab('plan')}
             />
 
+            {/* Safe Hours Summary Strip */}
+            <SafeHoursStrip 
+              liveData={liveData} 
+              aqiStandard={aqiStandard} 
+            />
+
             {/* Essential AQI Telemetry Card with Expandable Drill-downs */}
             <EssentialAQICard
               liveData={liveData}
@@ -180,30 +188,14 @@ export default function App() {
               selectedPersona={selectedPersona}
             />
 
-            {/* Platform Quick Exploration Cards */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
-              
-              <button
-                onClick={() => setActiveTab('insights')}
-                className="p-5 rounded-2xl bg-white border border-slate-200/90 shadow-card hover:shadow-card-hover transition-all text-left group flex flex-col justify-between"
-              >
-                <div className="space-y-2">
-                  <div className="w-9 h-9 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center group-hover:scale-105 transition-transform">
-                    <TrendingUp className="w-4 h-4" />
-                  </div>
-                  <h3 className="font-bold text-sm text-navy-900 group-hover:text-teal-700 transition-colors">
-                    Air Insights & Trends
-                  </h3>
-                  <p className="text-xs text-slate-500 leading-relaxed">
-                    24-hour historical curves, WHO benchmark comparisons, and atmospheric particulate breakdown.
-                  </p>
-                </div>
-                <div className="pt-4 flex items-center text-xs font-bold text-teal-600">
-                  <span>Explore insights</span>
-                  <ArrowRight className="w-3.5 h-3.5 ml-1 group-hover:translate-x-1 transition-transform" />
-                </div>
-              </button>
+            {/* Environmental 24-Hour Trends Chart */}
+            <AQITrendChart 
+              liveData={liveData} 
+              selectedCity={selectedCity} 
+            />
 
+            {/* Navigation Cards to Modules */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
               <button
                 onClick={() => setActiveTab('plan')}
                 className="p-5 rounded-2xl bg-white border border-slate-200/90 shadow-card hover:shadow-card-hover transition-all text-left group flex flex-col justify-between"
@@ -213,14 +205,14 @@ export default function App() {
                     <CalendarClock className="w-4 h-4" />
                   </div>
                   <h3 className="font-bold text-sm text-navy-900 group-hover:text-teal-700 transition-colors">
-                    My Daily Plan
+                    My Daily Routine & Mobility Plan
                   </h3>
                   <p className="text-xs text-slate-500 leading-relaxed">
-                    Smart daily routine timeline, indoor ventilation optimizer, and green transit advisor.
+                    Customized timeline, indoor air ventilation, and green commuting advisor calibrated for your profile.
                   </p>
                 </div>
                 <div className="pt-4 flex items-center text-xs font-bold text-teal-600">
-                  <span>View daily plan</span>
+                  <span>Open routine planner</span>
                   <ArrowRight className="w-3.5 h-3.5 ml-1 group-hover:translate-x-1 transition-transform" />
                 </div>
               </button>
@@ -234,33 +226,22 @@ export default function App() {
                     <Bot className="w-4 h-4" />
                   </div>
                   <h3 className="font-bold text-sm text-navy-900 group-hover:text-teal-700 transition-colors">
-                    AI Assistant
+                    Ask AirWise Copilot
                   </h3>
                   <p className="text-xs text-slate-500 leading-relaxed">
-                    Gemini-powered conversational advisor with animated AI orb and telemetry grounding.
+                    Full conversational guidance with animated AI visual feedback, CADR sizing, and health suggestions.
                   </p>
                 </div>
                 <div className="pt-4 flex items-center text-xs font-bold text-teal-600">
-                  <span>Chat with Gemini</span>
+                  <span>Open copilot assistant</span>
                   <ArrowRight className="w-3.5 h-3.5 ml-1 group-hover:translate-x-1 transition-transform" />
                 </div>
               </button>
-
             </div>
           </div>
         )}
 
-        {activeTab === 'insights' && (
-          <div className="animate-in fade-in duration-200">
-            <AirInsightsView
-              liveData={liveData}
-              selectedCity={selectedCity}
-              aqiStandard={aqiStandard}
-              isLoading={isLoadingAirQuality}
-            />
-          </div>
-        )}
-
+        {/* View 2: My Plan (Routine Planner, Indoor Air, Green Mobility) */}
         {activeTab === 'plan' && (
           <div className="animate-in fade-in duration-200">
             <DailyPlanView
@@ -273,6 +254,7 @@ export default function App() {
           </div>
         )}
 
+        {/* View 3: Ask AirWise (Conversational Intelligence) */}
         {activeTab === 'assistant' && (
           <div className="animate-in fade-in duration-200">
             <AIAssistantView
@@ -294,7 +276,7 @@ export default function App() {
             <span className="text-slate-300">•</span>
             <span>PromptWars Virtual Challenge 06</span>
           </div>
-          <p className="text-slate-400 text-[11px]">
+          <p className="text-slate-400 text-xs">
             Organized by <strong className="text-navy-700">Hack2skill</strong> in collaboration with <strong className="text-navy-700">Google for Developers</strong>.
           </p>
         </div>

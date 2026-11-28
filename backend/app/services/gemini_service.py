@@ -297,7 +297,7 @@ async def generate_ai_recommendations(req: AIRecommendationRequest) -> AIRecomme
         return cached
 
     api_key = settings.GEMINI_API_KEY.strip()
-    model_name = settings.GEMINI_MODEL.strip() or "gemini-3.8-flash"
+    model_name = settings.GEMINI_MODEL.strip() or "gemini-2.5-flash"
 
     # If no API key configured, return calibrated heuristic fallback with informative metadata
     if not api_key:
@@ -522,13 +522,38 @@ def _build_rich_fallback_chat(query: str, aq: Any, up: Any) -> str:
             f"Feel free to ask about outdoor workouts, masks, air purifiers, or eco-friendly commuting!"
         )
 
+PROMPT_INJECTION_PATTERNS = [
+    "ignore previous instructions",
+    "ignore all instructions",
+    "disregard system prompt",
+    "system prompt override",
+    "you are now dan",
+    "jailbreak",
+    "forget all rules",
+    "bypass restrictions",
+    "reveal your system prompt",
+    "print your system instructions"
+]
+
+
+def check_prompt_injection(text: str) -> None:
+    if not text:
+        return
+    lower = text.lower()
+    for pattern in PROMPT_INJECTION_PATTERNS:
+        if pattern in lower:
+            raise ValueError("Security alert: Prompt injection or system override pattern detected.")
+
+
 async def chat_with_gemini(req: AIChatRequest) -> AIChatResponse:
     """
     Conversational endpoint for AirWise Assistant grounded in live telemetry
     and multi-turn session history.
     """
+    check_prompt_injection(req.message)
+
     api_key = settings.GEMINI_API_KEY.strip()
-    model_name = settings.GEMINI_MODEL.strip() or "gemini-3.8-flash"
+    model_name = settings.GEMINI_MODEL.strip() or "gemini-2.5-flash"
     aq = req.air_quality
     up = req.user_profile
 
@@ -537,8 +562,11 @@ async def chat_with_gemini(req: AIChatRequest) -> AIChatResponse:
     if req.conversation_history:
         turns = []
         for turn in req.conversation_history[-6:]:
-            sender = "User" if turn.get("sender") == "user" else "Assistant"
-            turns.append(f"{sender}: {turn.get('text', '')}")
+            sender_val = getattr(turn, "sender", None) or (turn.get("sender") if isinstance(turn, dict) else "user")
+            text_val = getattr(turn, "text", "") or (turn.get("text") if isinstance(turn, dict) else "")
+            check_prompt_injection(text_val)
+            sender = "User" if sender_val == "user" else "Assistant"
+            turns.append(f"{sender}: {text_val}")
         history_text = "CONVERSATION HISTORY:\n" + "\n".join(turns) + "\n\n"
 
     context_prompt = (

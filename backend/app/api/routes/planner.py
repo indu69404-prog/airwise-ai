@@ -1,6 +1,9 @@
+import logging
 from fastapi import APIRouter, HTTPException, status
 from app.models.schemas import SmartPlannerRequest, SmartPlannerResponse
 from app.services.planner_service import generate_smart_routine_plan
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/planner", tags=["Smart Daily Routine Planner"])
 
@@ -16,7 +19,8 @@ async def generate_routine_plan(req: SmartPlannerRequest):
         plan = await generate_smart_routine_plan(req)
         return plan
     except Exception as e:
+        logger.error(f"Error generating daily routine plan: {e}", exc_info=True)
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error generating daily routine plan: {str(e)}"
+            detail="An error occurred while generating your daily routine plan. Please try again."
         )

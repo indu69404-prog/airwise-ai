@@ -36,7 +36,7 @@ export default function DailyPlanView({
         <div>
           <div className="flex items-center space-x-2">
             <h2 className="text-lg font-bold text-navy-900 tracking-tight">My Daily Plan & Sustainable Living</h2>
-            <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-teal-50 text-teal-800 border border-teal-200/60 flex items-center gap-1">
+            <span className="text-xs font-bold uppercase px-2 py-0.5 rounded-full bg-teal-50 text-teal-800 border border-teal-200/60 flex items-center gap-1">
               <Sparkles className="w-2.5 h-2.5" />
               Gemini AI
             </span>

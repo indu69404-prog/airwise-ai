@@ -92,12 +92,18 @@
   border: 1px solid rgba(255, 255, 255, 0.12);
 }
 
-/* Reduced motion preference support */
+/* Comprehensive Reduced Motion Preference Support (WCAG 2.1 Success Criterion 2.3.3) */
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after {
-    animation-duration: 0.01ms !important;
+    animation-duration: 0.001ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    transition-duration: 0.001ms !important;
     scroll-behavior: auto !important;
+  }
+  .animate-spin,
+  .animate-pulse,
+  .animate-bounce,
+  .animate-ping {
+    animation: none !important;
   }
 }

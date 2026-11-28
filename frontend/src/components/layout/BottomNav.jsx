@@ -3,10 +3,9 @@ import { Wind, TrendingUp, CalendarClock, Bot, Sparkles } from 'lucide-react';
 
 export default function BottomNav({ activeTab, setActiveTab, onOpenChat }) {
   const items = [
-    { id: 'overview', label: 'Overview', icon: Wind },
-    { id: 'insights', label: 'Insights', icon: TrendingUp },
-    { id: 'plan', label: 'Daily Plan', icon: CalendarClock },
-    { id: 'assistant', label: 'Assistant', icon: Bot, isAssistant: true }
+    { id: 'overview', label: 'Today', icon: Wind },
+    { id: 'plan', label: 'My Plan', icon: CalendarClock },
+    { id: 'assistant', label: 'Ask AI', icon: Bot, isAssistant: true }
   ];
 
   return (
@@ -30,7 +29,7 @@ export default function BottomNav({ activeTab, setActiveTab, onOpenChat }) {
                 <div className="w-9 h-9 rounded-full bg-gradient-to-tr from-teal-500 to-teal-700 text-white flex items-center justify-center shadow-md shadow-teal-500/30">
                   <Bot className="w-4 h-4" />
                 </div>
-                <span className="text-[10px] font-bold mt-1 text-teal-700">Ask AI</span>
+                <span className="text-xs font-bold mt-1 text-teal-700">Ask AI</span>
               </button>
             );
           }
@@ -50,7 +49,7 @@ export default function BottomNav({ activeTab, setActiveTab, onOpenChat }) {
                   <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-1.5 h-1.5 rounded-full bg-teal-500" />
                 )}
               </div>
-              <span className="text-[10px] mt-1 tracking-tight">{item.label}</span>
+              <span className="text-xs mt-1 tracking-tight">{item.label}</span>
             </button>
           );
         })}

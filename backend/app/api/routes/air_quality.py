@@ -1,3 +1,4 @@
+import logging
 from fastapi import APIRouter, Query, HTTPException, status
 from typing import List, Optional
 from app.services.air_quality_service import (
@@ -5,6 +6,8 @@ from app.services.air_quality_service import (
     get_current_air_quality
 )
 from app.models.schemas import CitySearchResult, AirQualityResponse
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/air-quality", tags=["Air Quality Telemetry"])
 
@@ -34,14 +37,16 @@ async def search_locations(
         results = await search_cities(q, limit=6)
         return results
     except RuntimeError as e:
+        logger.error(f"Geocoding service error: {e}")
         raise HTTPException(
             status_code=status.HTTP_502_BAD_GATEWAY,
-            detail=str(e)
+            detail="Geocoding service is currently unavailable. Please try again later."
         )
     except Exception as e:
+        logger.error(f"Unexpected error in city search: {e}", exc_info=True)
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"An unexpected error occurred during city search: {str(e)}"
+            detail="An error occurred while searching for locations."
         )
 
 
@@ -64,24 +69,28 @@ async def get_air_quality(
         )
         return data
     except TimeoutError as e:
+        logger.warning(f"Air quality upstream timeout: {e}")
         raise HTTPException(
             status_code=status.HTTP_504_GATEWAY_TIMEOUT,
-            detail=str(e)
+            detail="Air quality telemetry request timed out. Please retry."
         )
     except ValueError as e:
+        logger.warning(f"Air quality data unavailable: {e}")
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail=str(e)
+            detail="No air quality telemetry available for these coordinates."
         )
     except RuntimeError as e:
+        logger.error(f"Air quality upstream error: {e}")
         raise HTTPException(
             status_code=status.HTTP_502_BAD_GATEWAY,
-            detail=str(e)
+            detail="Upstream air quality telemetry provider is temporarily unreachable."
         )
     except Exception as e:
+        logger.error(f"Internal air quality retrieval error: {e}", exc_info=True)
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Internal service error retrieving air quality data: {str(e)}"
+            detail="An internal service error occurred while retrieving air quality telemetry."
         )
 
 

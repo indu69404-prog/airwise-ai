@@ -101,13 +101,13 @@ export default function PollutantGrid({ liveData, isLoading }) {
                   <div>
                     <h3 className="font-bold text-sm text-navy-900 flex items-center space-x-1.5">
                       <span>{item.def.formula}</span>
-                      <span className="text-[11px] font-normal text-navy-500">({item.def.name})</span>
+                      <span className="text-xs font-normal text-navy-500">({item.def.name})</span>
                     </h3>
-                    <p className="text-[10px] text-navy-400 font-medium">WHO Benchmark: {item.def.whoGuideline} {item.unit}</p>
+                    <p className="text-xs text-navy-400 font-medium">WHO Benchmark: {item.def.whoGuideline} {item.unit}</p>
                   </div>
                 </div>
 
-                <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold uppercase tracking-wider ${
+                <span className={`text-xs px-2 py-0.5 rounded-full font-bold uppercase tracking-wider ${
                   !hasValue ? 'bg-slate-100 text-slate-500' :
                   item.isElevated 
                     ? 'bg-amber-50 text-amber-700 border border-amber-200' 
@@ -140,11 +140,11 @@ export default function PollutantGrid({ liveData, isLoading }) {
               </div>
 
               {/* Description & Sources */}
-              <div className="pt-2 border-t border-slate-100 text-[11px] text-navy-600 space-y-1">
+              <div className="pt-2 border-t border-slate-100 text-xs text-navy-600 space-y-1">
                 <p className="line-clamp-2 leading-relaxed">
                   {item.def.description}
                 </p>
-                <p className="text-[10px] text-navy-400 truncate">
+                <p className="text-xs text-navy-400 truncate">
                   <strong className="text-navy-500">Source:</strong> {item.def.sources}
                 </p>
               </div>
