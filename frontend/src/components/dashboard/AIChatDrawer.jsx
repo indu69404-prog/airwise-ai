@@ -351,13 +351,55 @@ How can I help you safely schedule outdoor exercise, choose clean transit, or op
                   {isUser ? <User className="w-4 h-4" /> : <Bot className="w-4 h-4" />}
                 </div>
 
-                <div className={`max-w-[85%] rounded-2xl p-4 text-xs leading-relaxed space-y-2 shadow-xs relative group ${
+                <div className={`max-w-[85%] rounded-2xl p-4 text-xs leading-relaxed space-y-2.5 shadow-xs relative group ${
                   isUser 
                     ? 'bg-navy-900 text-white rounded-tr-none' 
-                    : 'bg-slatebg-50 text-navy-900 border border-slate-200/90 rounded-tl-none'
+                    : 'bg-white text-navy-900 border border-slate-200/90 rounded-tl-none'
                 }`}>
-                  <div className="whitespace-pre-line leading-relaxed">
-                    {msg.text}
+                  <div className="space-y-2 leading-relaxed text-xs sm:text-[13px]">
+                    {msg.text.split('\n\n').map((paragraph, pIdx) => {
+                      const lines = paragraph.split('\n');
+                      return (
+                        <div key={pIdx} className="space-y-1">
+                          {lines.map((line, lIdx) => {
+                            const trimmed = line.trim();
+                            const isBullet = trimmed.startsWith('•') || trimmed.startsWith('-');
+                            const isNumbered = /^\d+\.\s/.test(trimmed);
+                            const parts = line.split(/(\*\*.*?\*\*)/g);
+
+                            return (
+                              <div 
+                                key={lIdx} 
+                                className={isBullet || isNumbered ? 'pl-2 flex items-start space-x-1.5' : ''}
+                              >
+                                {isBullet && (
+                                  <span className={isUser ? 'text-teal-300 font-bold mr-1' : 'text-teal-600 font-bold mr-1'}>•</span>
+                                )}
+                                <span className="flex-1">
+                                  {parts.map((part, partIdx) => {
+                                    if (part.startsWith('**') && part.endsWith('**')) {
+                                      return (
+                                        <strong 
+                                          key={partIdx} 
+                                          className={isUser ? 'text-teal-300 font-bold' : 'text-navy-950 font-bold'}
+                                        >
+                                          {part.slice(2, -2)}
+                                        </strong>
+                                      );
+                                    }
+                                    let cleanPart = part;
+                                    if (isBullet && partIdx === 0) {
+                                      cleanPart = cleanPart.replace(/^[•\-]\s*/, '');
+                                    }
+                                    return cleanPart;
+                                  })}
+                                </span>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      );
+                    })}
                   </div>
                   
                   {/* Footer metadata & copy action */}
