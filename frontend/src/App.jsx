@@ -10,6 +10,8 @@ import AIAssistantView from './components/dashboard/AIAssistantView';
 import AIChatDrawer from './components/dashboard/AIChatDrawer';
 import SettingsModal from './components/dashboard/SettingsModal';
 import { USER_PERSONAS } from './data/mockAirQualityData';
+import airwiseLogo from './assets/airwise-logo.png';
+import robotAvatar from './assets/ai-robot-avatar.png';
 import { fetchHealth, fetchCurrentAirQuality, fetchCuratedCities } from './services/api';
 import { 
   AlertCircle, 
@@ -252,7 +254,7 @@ export default function App() {
               >
                 <div className="space-y-2">
                   <div className="w-9 h-9 rounded-xl bg-teal-50 flex items-center justify-center p-1.5 group-hover:scale-105 transition-transform">
-                    <img src="/ai-robot-avatar.png" alt="AI" className="w-6 h-6 object-contain" />
+                    <img src={robotAvatar} alt="AI" className="w-6 h-6 object-contain" />
                   </div>
                   <h3 className="font-bold text-sm text-navy-900 group-hover:text-teal-700 transition-colors">
                     Ask AirWise AI
@@ -301,7 +303,7 @@ export default function App() {
       <footer className="border-t border-slate-200/80 bg-white py-6 mt-12 text-center text-xs text-slate-500">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3">
           <div className="flex items-center space-x-2">
-            <img src="/airwise-logo.png" alt="AirWise Logo" className="w-6 h-6 object-contain" />
+            <img src={airwiseLogo} alt="AirWise Logo" className="w-6 h-6 object-contain" />
             <span className="font-bold text-navy-900">AirWise AI</span>
             <span className="text-slate-300">•</span>
             <span>PromptWars Virtual Challenge 06</span>
@@ -320,7 +322,7 @@ export default function App() {
           aria-label="Open AirWise Assistant"
         >
           <div className="w-7 h-7 rounded-full bg-teal-950 border border-teal-400/50 flex items-center justify-center p-0.5 relative shadow-xs">
-            <img src="/ai-robot-avatar.png" alt="Ask AI" className="w-5 h-5 object-contain" />
+            <img src={robotAvatar} alt="Ask AI" className="w-5 h-5 object-contain" />
             <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-teal-400 animate-ping" />
           </div>
           <span className="text-xs font-semibold tracking-tight">Ask AirWise AI</span>

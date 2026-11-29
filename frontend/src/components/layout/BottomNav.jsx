@@ -1,5 +1,6 @@
 import React from 'react';
 import { Wind, TrendingUp, CalendarClock, Bot, Sparkles } from 'lucide-react';
+import robotAvatar from '../../assets/ai-robot-avatar.png';
 
 export default function BottomNav({ activeTab, setActiveTab, onOpenChat }) {
   const items = [
@@ -27,7 +28,7 @@ export default function BottomNav({ activeTab, setActiveTab, onOpenChat }) {
                 aria-label="Open AirWise Assistant"
               >
                 <div className="w-9 h-9 rounded-full bg-teal-950 border border-teal-400/50 flex items-center justify-center p-1 shadow-md shadow-teal-500/20">
-                  <img src="/ai-robot-avatar.png" alt="Ask AI" className="w-6 h-6 object-contain" />
+                  <img src={robotAvatar} alt="Ask AI" className="w-6 h-6 object-contain" />
                 </div>
                 <span className="text-xs font-bold mt-1 text-teal-700">Ask AI</span>
               </button>

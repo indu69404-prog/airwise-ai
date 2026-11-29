@@ -20,6 +20,7 @@ import {
 import { sendAIChatMessage } from '../../services/api';
 import AnimatedAIOrb from './AnimatedAIOrb';
 import { resolveActiveAQI } from '../../utils/aqiUtils';
+import robotAvatar from '../../assets/ai-robot-avatar.png';
 
 // Categorized suggested questions covering the 7 core domains
 const CATEGORIZED_SUGGESTIONS = [
@@ -272,7 +273,7 @@ How can I help you safely schedule outdoor exercise, choose clean transit, or op
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-3">
               <div className="w-9 h-9 rounded-xl bg-teal-950/70 border border-teal-500/40 p-1 flex items-center justify-center flex-shrink-0 shadow-sm">
-                <img src="/ai-robot-avatar.png" alt="AirWise AI" className="w-7 h-7 object-contain" />
+                <img src={robotAvatar} alt="AirWise AI" className="w-7 h-7 object-contain" />
               </div>
               <div>
                 <div className="flex items-center space-x-2">
@@ -389,7 +390,7 @@ How can I help you safely schedule outdoor exercise, choose clean transit, or op
                   {isUser ? (
                     <User className="w-4 h-4" />
                   ) : (
-                    <img src="/ai-robot-avatar.png" alt="AirWise AI" className="w-5 h-5 object-contain" />
+                    <img src={robotAvatar} alt="AirWise AI" className="w-5 h-5 object-contain" />
                   )}
                 </div>
 

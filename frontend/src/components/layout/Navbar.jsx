@@ -19,6 +19,8 @@ import {
 } from 'lucide-react';
 import { USER_PERSONAS } from '../../data/mockAirQualityData';
 import { searchCities } from '../../services/api';
+import airwiseLogo from '../../assets/airwise-logo.png';
+import robotAvatar from '../../assets/ai-robot-avatar.png';
 
 export default function Navbar({
   activeTab,
@@ -104,7 +106,7 @@ export default function Navbar({
             className="flex items-center space-x-2.5 text-left group"
           >
             <div className="w-9 h-9 rounded-xl bg-white border border-slate-200/90 shadow-2xs flex items-center justify-center p-1 group-hover:scale-105 transition-transform">
-              <img src="/airwise-logo.png" alt="AirWise Logo" className="w-8 h-8 object-contain" />
+              <img src={airwiseLogo} alt="AirWise Logo" className="w-8 h-8 object-contain" />
             </div>
             <div>
               <div className="flex items-center space-x-1.5 leading-none">
@@ -324,7 +326,7 @@ export default function Navbar({
             className="flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-teal-500 to-teal-600 hover:from-teal-400 hover:to-teal-500 text-white font-bold text-xs shadow-sm shadow-teal-500/25 transition-transform active:scale-95"
             aria-label="Ask AirWise AI"
           >
-            <img src="/ai-robot-avatar.png" alt="AI" className="w-4 h-4 object-contain" />
+            <img src={robotAvatar} alt="AI" className="w-4 h-4 object-contain" />
             <span className="hidden sm:inline">Ask AI</span>
           </button>
 

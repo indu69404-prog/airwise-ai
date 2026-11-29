@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { getAQIInfoByStandard, resolveActiveAQI } from '../../utils/aqiUtils';
 import { searchCities } from '../../services/api';
+import robotAvatar from '../../assets/ai-robot-avatar.png';
 
 // Lazy loading the interactive 3D city experience for optimal bundle & load performance
 const City3DExperience = lazy(() => import('./City3DExperience'));
@@ -310,7 +311,7 @@ export default function HeroSection({
                 className="inline-flex items-center space-x-2.5 px-6 py-3.5 rounded-2xl bg-gradient-to-r from-teal-500 to-teal-600 hover:from-teal-400 hover:to-teal-500 text-white font-bold text-sm shadow-lg shadow-teal-500/25 transition-all transform hover:-translate-y-0.5 active:translate-y-0 border border-teal-400/30 group"
               >
                 <div className="w-6 h-6 rounded-full bg-white/20 flex items-center justify-center text-white p-0.5">
-                  <img src="/ai-robot-avatar.png" alt="AirWise AI" className="w-4 h-4 object-contain group-hover:scale-110 transition-transform" />
+                  <img src={robotAvatar} alt="AirWise AI" className="w-4 h-4 object-contain group-hover:scale-110 transition-transform" />
                 </div>
                 <span>Ask AirWise AI</span>
                 <Sparkles className="w-4 h-4 text-mint-200 group-hover:rotate-12 transition-transform" />

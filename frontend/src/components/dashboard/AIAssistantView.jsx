@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import AnimatedAIOrb from './AnimatedAIOrb';
 import { sendAIChatMessage } from '../../services/api';
+import robotAvatar from '../../assets/ai-robot-avatar.png';
 import { resolveActiveAQI } from '../../utils/aqiUtils';
 
 const CATEGORIZED_SUGGESTIONS = [
@@ -228,7 +229,7 @@ How can I help you safely schedule outdoor exercise, choose clean transit, or op
                     : 'bg-teal-950 border border-teal-500/40 p-0.5'
                 }`}
               >
-                {isUser ? <User className="w-4 h-4" /> : <img src="/ai-robot-avatar.png" alt="AirWise AI" className="w-5 h-5 object-contain" />}
+                {isUser ? <User className="w-4 h-4" /> : <img src={robotAvatar} alt="AirWise AI" className="w-5 h-5 object-contain" />}
               </div>
 
               {/* Message Bubble */}
@@ -292,7 +293,7 @@ How can I help you safely schedule outdoor exercise, choose clean transit, or op
         {isTyping && (
           <div className="flex items-start gap-3">
             <div className="w-8 h-8 rounded-xl bg-teal-950 border border-teal-500/40 p-0.5 flex items-center justify-center flex-shrink-0 shadow-xs">
-              <img src="/ai-robot-avatar.png" alt="AirWise AI" className="w-5 h-5 object-contain" />
+              <img src={robotAvatar} alt="AirWise AI" className="w-5 h-5 object-contain" />
             </div>
             <div className="bg-white border border-slate-200/80 rounded-2xl rounded-tl-none p-4 shadow-xs flex items-center space-x-3">
               <div className="flex space-x-1.5">
